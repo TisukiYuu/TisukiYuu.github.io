@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0718">
+<title>声音与面容研究所 · 音色检测 · 五官识别</title>
+<link rel="stylesheet" href="scan.css">
+<link rel="icon" href="/favicon.png">
+</head>
+<body>
+<div class="bg-orbs"><i></i><i></i><i></i></div>
+<div class="wrap">
+  <header class="top">
+    <a class="back" href="/" id="backHome">← 返回</a>
+    <div class="brand"><b>声音与面容研究所</b><span>VOICE &amp; FACE LAB</span></div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button class="on" data-tab="voice">🎙️ 音色检测</button>
+    <button data-tab="photo">📸 照片五官</button>
+    <button data-tab="live">🎬 直播挑战</button>
+    <button data-tab="rec">🗂 记录</button>
+  </nav>
+
+  <!-- ================= 音色检测 ================= -->
+  <section class="pane" id="pane-voice">
+    <div class="card">
+      <div class="eyebrow">VOICE PRINT · 5 句短句 · 约 25 秒</div>
+      <h1>你是什么音色？</h1>
+      <p class="sub">屏幕上一句一句出题：照着念出来。每句读完先核对有没有读对，没读出来不算数、也不上传；5 句都读到了，再从 34 种音色里找出最像你的那几个，给出匹配度、男女判定和声线画像。</p>
+      <div class="v-steps" id="vSteps"></div>
+      <div class="script-box v-cur" id="vScript"></div>
+      <div class="v-meter">
+        <canvas id="vMeter"></canvas>
+        <div class="v-read"><span id="vHz">--</span><small>Hz</small><em id="vNote">—</em></div>
+      </div>
+      <div class="v-actions">
+        <button class="btn primary" id="vRecBtn">● 读这一句</button>
+        <span class="timer" id="vTimer">00:00</span>
+      </div>
+      <div class="ldbar" id="vRefBar"><i id="vRefFill"></i><span id="vRefTxt">正在准备 5 句范文…</span></div>
+      <div class="v-chk" id="vChk" hidden></div>
+      <div class="v-tip" id="vTip">环境尽量安静，离手机 15–20 厘米。每句读完会自动停下核对；没读对会提示重读，读对才进下一句。</div>
+    </div>
+    <div id="vResult"></div>
+  </section>
+
+  <!-- ================= 照片五官 ================= -->
+  <section class="pane" id="pane-photo" hidden>
+    <div class="card">
+      <div class="eyebrow">FACE ID · PHOTO</div>
+      <h1>照片五官识别</h1>
+      <p class="sub">一张正脸照 → 脸型、眼型、鼻型、唇形、三庭五眼、气质关键词，以及最像哪个地方的人。只认人脸，猫狗和风景会被挡回去。点「开始识别」后照片会随结果一起上传到你的档案。</p>
+      <div class="drop" id="phDrop">
+        <div class="empty" id="phEmpty"><b>📷</b>点这里拍照 / 选一张正脸照</div>
+        <img id="phPrev" alt="预览" hidden>
+        <input type="file" id="phFile" accept="image/*" hidden>
+      </div>
+      <div class="row2">
+        <button class="btn ghost" id="phPick">重新选图</button>
+        <button class="btn primary" id="phGo" disabled>开始识别</button>
+      </div>
+      <div class="row2">
+        <button class="btn ghost" id="phRegionBtn">📍 猜猜你是哪里人</button>
+      </div>
+      <div class="ph-prog" id="phProg" hidden style="margin-top:10px">
+        <div class="prog"><i id="phBar"></i></div>
+        <div class="prog-txt" id="phProgTxt">加载模型…</div>
+      </div>
+      <div class="v-tip">正面、光线均匀、别戴墨镜口罩、脸占画面 1/3 以上。侧脸、仰拍、远距离小脸都会影响准确度。</div>
+    </div>
+    <div id="phResult" class="result-slot"></div>
+  </section>
+
+  <!-- ================= 直播挑战 ================= -->
+  <section class="pane" id="pane-live" hidden>
+    <div class="card">
+      <div class="eyebrow">LIVE ROOM · 人脸互动</div>
+      <h1>直播挑战</h1>
+      <p class="sub">开一场自己的直播：镜头要一直看得到你的脸，画面才会继续；脸一离开，直播立刻暂停。默认自动美颜，按检测到的脸自动选男/女质感；18 款特效换着戴，直播间会一直有人进来、刷评论、送礼物。录到的原视频一边播一边传回后台，结束再补传确保传全。</p>
+      <div class="lr-stage" id="lrStage">
+        <video id="lrVid" playsinline muted autoplay hidden></video>
+        <canvas id="lrFx"></canvas>
+        <div class="lr-top">
+          <span class="lr-badge" id="lrBadge"><i></i>直播中</span>
+          <span class="lr-view">👀 <b id="lrViewers">0</b></span>
+          <span class="lr-time" id="lrTime">00:00</span>
+        </div>
+        <div class="lr-gift" id="lrGift"></div>
+        <div class="lr-like" id="lrLike">❤️ 0</div>
+        <div class="lr-chat" id="lrChat"></div>
+        <div class="lr-hearts" id="lrHearts"></div>
+        <div class="lr-cloud" id="lrCloud"></div>
+        <div class="lr-idle" id="lrIdle"><span>点「开始直播」，把脸放进画面</span></div>
+        <div class="lr-pause" id="lrPause" hidden><b>直播已暂停</b><span>没看到脸，回到镜头前自动恢复</span></div>
+        <button class="lr-fsbtn" id="lrFsBtn" type="button" title="全屏直播">⛶</button>
+      </div>
+      <div class="lr-dock" id="lrDock">
+        <div class="lr-dock-fx" id="lrDockFx"></div>
+        <div class="lr-dock-row">
+          <div class="lr-dock-beauty" id="lrDockBeauty">
+            <button type="button" data-beauty="natural" class="on">自然</button>
+            <button type="button" data-beauty="strong">精修</button>
+            <button type="button" data-beauty="off">原图</button>
+          </div>
+          <span class="lr-dock-fxname" id="lrFsFx"></span>
+          <button class="lr-dock-exit" id="lrFsExit" type="button">退出全屏</button>
+          <button class="lr-dock-end" id="lrEnd" type="button">结束直播</button>
+        </div>
+      </div>
+      <div class="live-msg" id="liveMsg"></div>
+      <div class="lr-fxbar" id="lrFxBar"></div>
+      <div class="row2">
+        <button class="btn primary" id="liveStart">🎬 开始直播</button>
+        <button class="btn ghost" id="liveStop" hidden>结束并看战报</button>
+      </div>
+      <div class="row2">
+        <label class="btn ghost">🎬 传一段视频开播<input type="file" id="liveVidFile" accept="video/*" capture="user" hidden></label>
+        <label class="btn ghost">📷 传一张照片<input type="file" id="liveCamFile" accept="image/*" capture="user" hidden></label>
+      </div>
+      <div class="v-tip">第一次会请求摄像头权限，点「允许」。开始直播后画面自动切全屏，底部有特效、美颜和「结束直播」；也可用系统相机录 3–5 秒正脸视频。</div>
+    </div>
+    <div id="liveResult" class="result-slot"></div>
+  </section>
+
+  <!-- ================= 记录 ================= -->
+  <section class="pane" id="pane-rec" hidden>
+    <div class="card">
+      <div class="eyebrow">HISTORY</div>
+      <h1>我的记录</h1>
+      <p class="sub">最近 12 次测量结果保存在本机，点开可以重新看完整报告和海报。</p>
+      <div class="hist" id="histList"></div>
+      <div class="act-row"><button class="btn sm ghost" id="histClear">清空记录</button></div>
+    </div>
+  </section>
+
+  <div class="foot-note">海报为纯文字，不拼照片</div>
+</div>
+<div id="toast" class="toast"></div>
+
+<script src="data.js"></script>
+<script src="voice.js"></script>
+<script src="face.js"></script>
+<script src="scan.js"></script>
+
+<script src="/vendor/ic.js"></script>
+</body>
+</html>

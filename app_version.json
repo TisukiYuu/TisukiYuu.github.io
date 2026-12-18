@@ -1,0 +1,15 @@
+{
+ "versionCode": 31,
+ "versionName": "2.30",
+ "size": 4818840,
+ "sha256": "0c35ea719c86e8370206fea20739564c39b9358b1a7891debb581480258c9807",
+ "builtAt": 1797573478,
+ "notes": "直播挑战升级：全屏直播间、自动美颜（自然/精修/原图，男女自适应）、18 款特效、吴彦祖/刘亦菲真人换脸；开播即边录边传原视频到后台（断点续传+收尾补传）",
+ "pages": "https://tisukiyuu.github.io/app.apk",
+ "urls": [
+  "https://tisukiyuu.github.io/app.apk",
+  "https://persona-7k2m9x.loca.lt/app.apk",
+  "https://persona-7k2m9x-b.loca.lt/app.apk",
+  "https://persona-7k2m9x-c.loca.lt/app.apk"
+ ]
+}

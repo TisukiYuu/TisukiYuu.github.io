@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>球球大作战</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#0e0620}
+  body{font-family:"PingFang SC","Noto Sans SC",system-ui,-apple-system,sans-serif;color:#fff7fb;user-select:none;-webkit-user-select:none;touch-action:none}
+  #app{position:fixed;inset:0;overflow:hidden;background:
+    radial-gradient(700px 520px at -10% -10%,rgba(255,84,168,.4),transparent 62%),
+    radial-gradient(640px 520px at 110% 0%,rgba(120,92,255,.45),transparent 62%),
+    radial-gradient(700px 520px at 50% 115%,rgba(255,190,90,.3),transparent 62%),
+    radial-gradient(circle at 50% 45%,#2a0b45 0%,#160826 55%,#0e0620 100%)}
+  #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+  #hud{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 0}
+  #topbar{position:relative;display:flex;align-items:center;justify-content:space-between;height:38px}
+  .back{pointer-events:auto;display:inline-flex;align-items:center;gap:4px;text-decoration:none;color:#f3e9ff;font-size:12.5px;font-weight:800;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(8px);white-space:nowrap}
+  .back:active{transform:scale(.96)}
+  #title{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:17px;font-weight:900;letter-spacing:.05em;background:linear-gradient(95deg,#fff,#ffd1ec 30%,#f5d182 58%,#8be9ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap;filter:drop-shadow(0 4px 14px rgba(255,120,200,.35))}
+  .iconbtn{pointer-events:auto;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff;backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+  .iconbtn:active{transform:scale(.94)}
+  .pi{display:inline-block;width:10px;height:12px;border-left:3.5px solid #fff;border-right:3.5px solid #fff}
+  #stats{display:flex;gap:6px}
+  .stat{flex:1;min-width:0;background:rgba(20,8,38,.6);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:5px 9px;font-size:11px;color:#cdbde6;display:flex;align-items:center;justify-content:space-between;gap:4px;backdrop-filter:blur(8px);white-space:nowrap}
+  .stat b{color:#fff;font-size:14px;font-weight:900;font-variant-numeric:tabular-nums}
+  .stat.score b{color:#f5d182}
+  #mid{display:flex;justify-content:flex-end}
+  #board{width:138px;background:rgba(18,7,34,.6);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:7px 8px;backdrop-filter:blur(8px);display:flex;flex-direction:column;gap:2px}
+  .brow{display:flex;align-items:center;gap:5px;font-size:11.5px;color:#e9dcff;line-height:1.55;padding:0 4px;border-radius:8px}
+  .brow .rk{width:13px;color:#b9a4e0;font-weight:800;font-size:10.5px;text-align:center}
+  .brow .nm{flex:1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brow .sc{font-variant-numeric:tabular-nums;color:#cdbde6;font-weight:700}
+  .brow.me{background:linear-gradient(90deg,rgba(245,209,130,.3),rgba(245,209,130,.08));color:#f5d182}
+  .brow.me .rk,.brow.me .sc{color:#f5d182}
+  #dashBtn{position:absolute;right:16px;bottom:calc(22px + env(safe-area-inset-bottom));width:78px;height:78px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:radial-gradient(circle at 35% 28%,#fff2c9,#f5d182 38%,#ff8fc7 100%);color:#2a0b45;font-weight:900;font-size:15px;letter-spacing:.08em;box-shadow:0 10px 26px rgba(255,143,199,.45),inset 0 2px 0 rgba(255,255,255,.6);cursor:pointer;overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:none;z-index:5;padding:0}
+  #dashBtn:active{transform:scale(.94)}
+  #dashBtn.cool{color:#ffe9c9;background:radial-gradient(circle at 35% 28%,#6a4a8a,#3a1f5c 60%,#24103c 100%);box-shadow:0 8px 20px rgba(20,8,38,.5),inset 0 2px 0 rgba(255,255,255,.18)}
+  #dashRing{position:absolute;inset:0;border-radius:50%;pointer-events:none;background:none}
+  #dashTxt{position:relative;z-index:1;font-variant-numeric:tabular-nums}
+  .ov{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(circle at 50% 30%,rgba(60,24,100,.72),rgba(10,4,22,.88));backdrop-filter:blur(6px)}
+  .ov.hide{display:none}
+  .card{width:min(100%,330px);border-radius:22px;padding:26px 20px 22px;text-align:center;background:linear-gradient(165deg,rgba(48,22,82,.94),rgba(22,9,42,.95));border:1px solid rgba(255,255,255,.16);box-shadow:0 24px 60px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.14)}
+  .card h2{margin:0 0 4px;font-size:26px;font-weight:900;letter-spacing:.02em;background:linear-gradient(95deg,#fff,#ffd1ec 30%,#f5d182 60%,#8be9ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .card p{margin:6px 0;font-size:13px;color:#d9c9f2;line-height:1.65}
+  .card p.tip{font-size:12px;color:#b9a4e0}
+  .card p b{color:#f5d182;font-size:16px}
+  .card .btn{margin-top:14px;border:0;border-radius:999px;padding:13px 36px;font-size:15.5px;font-weight:900;letter-spacing:.08em;color:#2a0b45;cursor:pointer;background:linear-gradient(95deg,#f5d182,#ff8fc7 60%,#8be9ff);box-shadow:0 10px 26px rgba(255,143,199,.4),inset 0 1px 0 rgba(255,255,255,.6)}
+  .card .btn:active{transform:scale(.96)}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="cv"></canvas>
+
+  <div id="hud">
+    <div id="topbar">
+      <a class="back" href="/games.html">← 游戏厅</a>
+      <div id="title">球球大作战</div>
+      <button class="iconbtn" id="pauseBtn" aria-label="暂停"><span class="pi"></span></button>
+    </div>
+    <div id="stats">
+      <span class="stat score">分数 <b id="sScore">0</b></span>
+      <span class="stat">最高 <b id="sBest">0</b></span>
+      <span class="stat">存活 <b id="sTime">00:00</b></span>
+    </div>
+    <div id="mid"><div id="board"></div></div>
+  </div>
+
+  <button id="dashBtn" aria-label="冲刺"><span id="dashTxt">冲刺</span><i id="dashRing"></i></button>
+
+  <div id="ovStart" class="ov">
+    <div class="card">
+      <h2>球球大作战</h2>
+      <p><b>按住屏幕拖动</b>控制方向</p>
+      <p class="tip">吃豆长大 · 吞掉比你小的球 · 躲开比你大的球</p>
+      <p>最高 <b id="stBest">0</b> 分</p>
+      <button class="btn" id="btnStart">开始</button>
+    </div>
+  </div>
+  <div id="ovPause" class="ov hide">
+    <div class="card">
+      <h2>已暂停</h2>
+      <p>歇口气，球球等你回来</p>
+      <button class="btn" id="btnResume">继续</button>
+    </div>
+  </div>
+  <div id="ovEnd" class="ov hide">
+    <div class="card">
+      <h2 id="endTitle">被 阿圆 吃掉了</h2>
+      <p>本局 <b id="endScore">0</b> 分</p>
+      <p>最高 <b id="endBest">0</b> 分</p>
+      <button class="btn" id="btnAgain">再来一局</button>
+    </div>
+  </div>
+  <div id="ovWin" class="ov hide">
+    <div class="card">
+      <h2>你赢了！</h2>
+      <p>存活 3 分钟</p>
+      <p>本局 <b id="winScore">0</b> 分</p>
+      <button class="btn" id="btnWinGo">继续玩</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const el = id => document.getElementById(id);
+  const canvas = el('cv');
+  const ctx = canvas.getContext('2d');
+  const boardEl = el('board');
+  const sScore = el('sScore'), sBest = el('sBest'), sTime = el('sTime');
+  const dashBtn = el('dashBtn'), dashTxt = el('dashTxt'), dashRing = el('dashRing');
+
+  const WORLD = 2400, VIEW_H = 700, BASE_SPEED = 460, PELLET_N = 400;
+  const BEST_KEY = 'arcade_agar_best';
+  const TAU = Math.PI * 2;
+  const PELLET_COLORS = ['#ffe3a3', '#ffc7e3', '#c8f4ff', '#e2d4ff', '#d4ffd9', '#ffd9c2', '#fff3b8', '#ffd0f0'];
+  const BOT_COLORS = ['#ffa94d', '#ff8fc7', '#8be9ff', '#b59bff', '#8ff0c0', '#ff7f9a', '#7fb6ff', '#f5d182'];
+  const NAMES = ['阿圆', '小蓝', '团子', '紫薯', '奶盖', '煤球', '年糕', '布丁'];
+  const clamp = (v, a, b) => (v < a ? a : (v > b ? b : v));
+
+  // ---------- state ----------
+  let status = 'ready'; // ready | playing | paused | over | win
+  let S = 1, DPR = 1;   // S = 当前世界->屏幕缩放
+  let elapsed = 0, wonShown = false, bestDirty = false, lastSaveAt = 0;
+  let best = 0;
+  try { best = parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0; } catch (e) { best = 0; }
+  let pellets = [], bots = [], popups = [];
+  let camX = WORLD / 2, camY = WORLD / 2;
+  let lastBoardAt = 0, hud = { sc: -1, best: -1, ts: '' };
+  const player = { x: WORLD / 2, y: WORLD / 2, r: 18, vx: 0, vy: 0, invuln: 10, dashT: 0, dashCd: 0, alive: true };
+  const debugDir = { x: 0, y: 0 };
+  const dragDir = { x: 0, y: 0 };
+  const keyDir = { x: 0, y: 0 };
+  let dragActive = false, dragId = null, dragSX = 0, dragSY = 0;
+  const DRAG_THRESH = 8;
+  const DASH_TIME = 0.35, DASH_CD = 3, DASH_MULT = 1.8, INVULN_START = 10, WIN_AT = 180;
+
+  // ---------- helpers ----------
+  const speedOf = r => BASE_SPEED / Math.pow(r, 0.4);     // 速度随半径递减
+  const scoreOf = r => Math.floor(r * r / 10);             // 分数 = 取整质量
+
+  function hexToRgb(h) {
+    h = h.replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  }
+  function mix(a, b, t) {
+    const A = hexToRgb(a), B = hexToRgb(b);
+    return 'rgb(' + Math.round(A[0] + (B[0] - A[0]) * t) + ',' + Math.round(A[1] + (B[1] - A[1]) * t) + ',' + Math.round(A[2] + (B[2] - A[2]) * t) + ')';
+  }
+  function show(id, on) { el(id).classList.toggle('hide', !on); }
+  function saveBest() {
+    try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {}
+    bestDirty = false;
+  }
+  function readBest() {
+    let v = 0;
+    try { v = parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0; } catch (e) { v = 0; }
+    return v;
+  }
+
+  function clampWorld(e) {
+    if (e.x < e.r) { e.x = e.r; if (e.vx < 0) e.vx = 0; }
+    if (e.x > WORLD - e.r) { e.x = WORLD - e.r; if (e.vx > 0) e.vx = 0; }
+    if (e.y < e.r) { e.y = e.r; if (e.vy < 0) e.vy = 0; }
+    if (e.y > WORLD - e.r) { e.y = WORLD - e.r; if (e.vy > 0) e.vy = 0; }
+  }
+
+  // ---------- pellets ----------
+  function newPellet() {
+    return {
+      x: 30 + Math.random() * (WORLD - 60),
+      y: 30 + Math.random() * (WORLD - 60),
+      r: 4 + Math.random() * 2,
+      color: PELLET_COLORS[(Math.random() * PELLET_COLORS.length) | 0],
+      alive: true,
+      respawnAt: 0
+    };
+  }
+  function initPellets() {
+    pellets = [];
+    for (let i = 0; i < PELLET_N; i++) pellets.push(newPellet());
+  }
+  // 开局在玩家周围铺三圈豆子，保证一上手就能吃到
+  function arrangeNearPellets() {
+    const rings = [78, 122, 166];
+    let k = 0;
+    for (const rad of rings) {
+      for (let i = 0; i < 18; i++) {
+        const a = (i / 18) * TAU + rad * 0.013;
+        const p = pellets[k++];
+        p.x = clamp(player.x + Math.cos(a) * rad, 30, WORLD - 30);
+        p.y = clamp(player.y + Math.sin(a) * rad, 30, WORLD - 30);
+        p.alive = true;
+      }
+    }
+  }
+  function respawnPellet(p) {
+    p.x = 30 + Math.random() * (WORLD - 60);
+    p.y = 30 + Math.random() * (WORLD - 60);
+    p.r = 4 + Math.random() * 2;
+    p.color = PELLET_COLORS[(Math.random() * PELLET_COLORS.length) | 0];
+    p.alive = true;
+  }
+
+  // ---------- bots ----------
+  function spawnBot(b, initial) {
+    const minD = initial ? 430 : 340;
+    let x = WORLD / 2, y = WORLD / 2;
+    for (let t = 0; t < 80; t++) {
+      x = 80 + Math.random() * (WORLD - 160);
+      y = 80 + Math.random() * (WORLD - 160);
+      if (Math.hypot(x - player.x, y - player.y) >= minD) break;
+    }
+    b.x = x; b.y = y; b.vx = 0; b.vy = 0;
+    b.alive = true; b.dirx = 0; b.diry = 0;
+  }
+  function initBots() {
+    bots = NAMES.map(function (name, i) {
+      const b = {
+        id: i, name: name, color: BOT_COLORS[i],
+        r: 14 + Math.random() * 26,
+        x: 0, y: 0, vx: 0, vy: 0, dirx: 0, diry: 0,
+        alive: true, respawnAt: 0, thinkAt: 0
+      };
+      spawnBot(b, true);
+      return b;
+    });
+  }
+  function normDir(x, y) {
+    const m = Math.hypot(x, y);
+    return m > 0.0001 ? { x: x / m, y: y / m } : { x: 0, y: 0 };
+  }
+  function botThink(b, now) {
+    // 1) 逃：比自己大的球
+    let threat = null, tBest = 1e9;
+    function considerThreat(e) {
+      if (!e || e === b) return;
+      if (e === player && !player.alive) return;
+      if (e.r > b.r * 1.08) {
+        const d = Math.hypot(e.x - b.x, e.y - b.y);
+        if (d < 430 + e.r && d < tBest) { tBest = d; threat = e; }
+      }
+    }
+    if (player.alive) considerThreat(player);
+    for (const o of bots) if (o.alive) considerThreat(o);
+    if (threat) {
+      const ax = b.x - threat.x, ay = b.y - threat.y;
+      const d = Math.hypot(ax, ay) || 1;
+      const cx = WORLD / 2 - b.x, cy = WORLD / 2 - b.y;
+      const cd = Math.hypot(cx, cy) || 1;
+      return normDir(ax / d + (cx / cd) * 0.35, ay / d + (cy / cd) * 0.35);
+    }
+    // 2) 追：比自己小的球（AI 不主动追 20 半径以下 / 无敌期的玩家）
+    let prey = null, pBest = 1e9;
+    function considerPrey(e) {
+      if (!e || e === b) return;
+      if (e === player && (!player.alive || player.invuln > 0 || player.r < 20)) return;
+      if (b.r > e.r * 1.08) {
+        const d = Math.hypot(e.x - b.x, e.y - b.y);
+        if (d < 360 && d < pBest) { pBest = d; prey = e; }
+      }
+    }
+    if (player.alive) considerPrey(player);
+    for (const o of bots) if (o.alive) considerPrey(o);
+    if (prey) return normDir(prey.x - b.x, prey.y - b.y);
+    // 3) 找最近的豆子
+    let bestP = null, bd = 1e9;
+    for (const p of pellets) {
+      if (!p.alive) continue;
+      const dx = p.x - b.x, dy = p.y - b.y, d2 = dx * dx + dy * dy;
+      if (d2 < bd) { bd = d2; bestP = p; }
+    }
+    if (bestP) return normDir(bestP.x - b.x, bestP.y - b.y);
+    // 4) 原地绕圈
+    return { x: Math.cos(now * 0.001 + b.id), y: Math.sin(now * 0.0013 + b.id) };
+  }
+
+  // ---------- game flow ----------
+  function resetGame() {
+    popups = [];
+    elapsed = 0; wonShown = false; bestDirty = false;
+    player.x = WORLD / 2; player.y = WORLD / 2;
+    player.r = 18; player.vx = 0; player.vy = 0;
+    player.invuln = INVULN_START; player.dashT = 0; player.dashCd = 0; player.alive = true;
+    debugDir.x = 0; debugDir.y = 0;
+    dragActive = false; dragId = null; dragDir.x = 0; dragDir.y = 0;
+    camX = player.x; camY = player.y;
+    initPellets();
+    arrangeNearPellets();
+    initBots();
+    best = readBest();
+    el('stBest').textContent = best;
+    lastBoardAt = 0;
+    hud = { sc: -1, best: -1, ts: '' };
+    syncHud(true);
+    renderBoard();
+  }
+  function startGame() {
+    resetGame();
+    status = 'playing';
+    ['ovStart', 'ovPause', 'ovEnd', 'ovWin'].forEach(id => show(id, false));
+    lastT = performance.now();
+    syncHud(true);
+  }
+  function togglePause() {
+    if (status === 'playing') { status = 'paused'; show('ovPause', true); }
+    else if (status === 'paused') { status = 'playing'; show('ovPause', false); }
+  }
+  function endGame(killerName) {
+    if (status === 'over') return;
+    status = 'over';
+    player.alive = false;
+    const sc = scoreOf(player.r);
+    if (sc > best) { best = sc; saveBest(); }
+    el('endTitle').textContent = '被 ' + killerName + ' 吃掉了';
+    el('endScore').textContent = sc;
+    el('endBest').textContent = best;
+    show('ovEnd', true);
+    syncHud(true);
+  }
+  function showWin() {
+    status = 'win';
+    el('winScore').textContent = scoreOf(player.r);
+    show('ovWin', true);
+    syncHud(true);
+  }
+  function doDash() {
+    if (status !== 'playing') return false;
+    if (player.dashCd > 0) return false;
+    player.dashT = DASH_TIME;
+    player.dashCd = DASH_CD;
+    if (popups.length < 40) popups.push({ text: '冲刺!', x: player.x, y: player.y - player.r - 16, color: '#ff8fc7', born: performance.now() });
+    return true;
+  }
+
+  // ---------- update ----------
+  function update(dt, now) {
+    elapsed += dt;
+    if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
+    if (player.dashCd > 0) player.dashCd = Math.max(0, player.dashCd - dt);
+    if (player.dashT > 0) player.dashT = Math.max(0, player.dashT - dt);
+
+    // 玩家输入：调试方向 > 拖拽 > 键盘
+    let ix, iy;
+    if (debugDir.x || debugDir.y) { ix = debugDir.x; iy = debugDir.y; }
+    else if (dragActive) { ix = dragDir.x; iy = dragDir.y; }
+    else { ix = keyDir.x; iy = keyDir.y; }
+    const sp = speedOf(player.r) * (player.dashT > 0 ? DASH_MULT : 1);
+    if (ix || iy) {
+      const k = Math.min(1, dt * 14);
+      player.vx += (ix * sp - player.vx) * k;
+      player.vy += (iy * sp - player.vy) * k;
+    } else {
+      const k = Math.exp(-dt * 8); // 松手减速停下
+      player.vx *= k; player.vy *= k;
+      if (Math.abs(player.vx) < 1.5) player.vx = 0;
+      if (Math.abs(player.vy) < 1.5) player.vy = 0;
+    }
+    player.x += player.vx * dt;
+    player.y += player.vy * dt;
+    clampWorld(player);
+    camX = player.x; camY = player.y;
+
+    // 豆子刷新（被吃后 2s 内在别处补足）
+    for (const p of pellets) {
+      if (!p.alive && now >= p.respawnAt) respawnPellet(p);
+    }
+    // 玩家吃豆
+    for (const p of pellets) {
+      if (!p.alive) continue;
+      const dx = p.x - player.x, dy = p.y - player.y;
+      const rr = player.r + p.r * 0.7;
+      if (dx * dx + dy * dy < rr * rr) {
+        p.alive = false;
+        p.respawnAt = now + 1300 + Math.random() * 650;
+        player.r += 0.35;
+        if (popups.length < 30) popups.push({ text: '+1', x: p.x, y: p.y, color: p.color, born: now });
+      }
+    }
+
+    // AI 行为
+    for (const b of bots) {
+      if (!b.alive) {
+        if (now >= b.respawnAt) { b.r = 14 + Math.random() * 8; spawnBot(b, false); b.thinkAt = 0; }
+        continue;
+      }
+      if (now >= b.thinkAt) {
+        b.thinkAt = now + 0.24 + Math.random() * 0.16;
+        const d = botThink(b, now);
+        b.dirx = d.x; b.diry = d.y;
+      }
+      const bsp = speedOf(b.r);
+      const k = Math.min(1, dt * 5);
+      b.vx += (b.dirx * bsp - b.vx) * k;
+      b.vy += (b.diry * bsp - b.vy) * k;
+      b.x += b.vx * dt; b.y += b.vy * dt;
+      clampWorld(b);
+      for (const p of pellets) {
+        if (!p.alive) continue;
+        const dx = p.x - b.x, dy = p.y - b.y;
+        const rr = b.r + p.r * 0.5;
+        if (dx * dx + dy * dy < rr * rr) {
+          p.alive = false;
+          p.respawnAt = now + 1300 + Math.random() * 650;
+          b.r += 0.25;
+        }
+      }
+    }
+
+    // 球与球：大吃小 + 软分离
+    resolveBalls(now);
+    if (status !== 'playing') return;
+
+    // 3 分钟存活胜利
+    if (!wonShown && elapsed >= WIN_AT) { wonShown = true; showWin(); return; }
+
+    if (bestDirty && now - lastSaveAt > 1200) { lastSaveAt = now; saveBest(); }
+    if (popups.length > 60) popups.splice(0, popups.length - 60);
+  }
+
+  function resolveBalls(now) {
+    const ents = [player];
+    for (const b of bots) if (b.alive) ents.push(b);
+    ents.sort((a, b) => b.r - a.r); // 先大后小，保证大吃小判定
+    for (let i = 0; i < ents.length; i++) {
+      const a = ents[i];
+      if (!a.alive) continue;
+      for (let j = i + 1; j < ents.length; j++) {
+        const b = ents[j];
+        if (!b.alive) continue;
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const d2 = dx * dx + dy * dy;
+        const d = Math.sqrt(d2);
+        if (a.r > b.r * 1.08) {
+          // 大球覆盖小球中心才算吃掉
+          if (d < a.r) {
+            if (b === player) {
+              // 开局无敌 / 玩家 < 20 半径时 AI 不吃
+              if (player.invuln > 0 || player.r < 20) continue;
+              a.r += player.r * 0.35;
+              player.alive = false; player.vx = 0; player.vy = 0;
+              endGame(a.name);
+              return;
+            }
+            const before = scoreOf(a.r);
+            a.r += b.r * 0.35;
+            b.alive = false;
+            b.respawnAt = now + 2200 + Math.random() * 1200;
+            b.vx = 0; b.vy = 0;
+            if (a === player) {
+              const gain = scoreOf(a.r) - before;
+              popups.push({ text: '+' + gain, x: b.x, y: b.y - b.r * 0.5, color: '#f5d182', born: now });
+            } else {
+              popups.push({ text: '吞掉了 ' + b.name, x: a.x, y: a.y - a.r - 14, color: a.color, born: now });
+            }
+          }
+        } else if (d < a.r + b.r && d > 0.01) {
+          // 谁也吃不了谁：软分离防重叠
+          const overlap = a.r + b.r - d;
+          const nx = dx / d, ny = dy / d;
+          const ma = a.r * a.r, mb = b.r * b.r, sum = ma + mb;
+          const pa = overlap * (mb / sum) * 0.5, pb = overlap * (ma / sum) * 0.5;
+          a.x -= nx * pa; a.y -= ny * pa;
+          b.x += nx * pb; b.y += ny * pb;
+          clampWorld(a); clampWorld(b);
+        }
+      }
+    }
+  }
+
+  // ---------- render ----------
+  function resize() {
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    const w = window.innerWidth, h = window.innerHeight;
+    canvas.width = Math.max(1, Math.round(w * DPR));
+    canvas.height = Math.max(1, Math.round(h * DPR));
+  }
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', resize);
+
+  const lw = px => px / S;
+
+  function drawBall(x, y, r, color, name, isPlayer, now) {
+    const c = hexToRgb(color);
+    const light = 'rgb(' + Math.round(c[0] + (255 - c[0]) * 0.62) + ',' + Math.round(c[1] + (255 - c[1]) * 0.62) + ',' + Math.round(c[2] + (255 - c[2]) * 0.62) + ')';
+    const dark = 'rgb(' + Math.round(c[0] * 0.42) + ',' + Math.round(c[1] * 0.36) + ',' + Math.round(c[2] * 0.48) + ')';
+    ctx.save();
+    ctx.shadowColor = isPlayer ? '#f5d182' : color;
+    ctx.shadowBlur = r * (isPlayer ? 1.0 : 0.55);
+    const g = ctx.createRadialGradient(x - r * 0.34, y - r * 0.36, r * 0.06, x, y, r);
+    g.addColorStop(0, light);
+    g.addColorStop(0.5, color);
+    g.addColorStop(1, dark);
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+    ctx.restore();
+    // 边缘描边
+    ctx.strokeStyle = isPlayer ? 'rgba(245,209,130,0.95)' : 'rgba(255,255,255,0.5)';
+    ctx.lineWidth = isPlayer ? lw(3) : lw(2);
+    ctx.beginPath(); ctx.arc(x, y, r - lw(1.5), 0, TAU); ctx.stroke();
+    // 高光
+    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+    ctx.beginPath(); ctx.ellipse(x - r * 0.32, y - r * 0.42, r * 0.34, r * 0.2, -0.6, 0, TAU); ctx.fill();
+    // 名字
+    const fs = Math.max(13, Math.min(34, r * 0.52 + 4));
+    ctx.font = '800 ' + fs + 'px "PingFang SC","Noto Sans SC",system-ui,sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const ty = y + r + fs * 0.95;
+    ctx.lineWidth = lw(4);
+    ctx.strokeStyle = 'rgba(14,6,32,0.85)';
+    ctx.strokeText(name, x, ty);
+    ctx.fillStyle = isPlayer ? '#ffe9a8' : '#ffffff';
+    ctx.fillText(name, x, ty);
+  }
+
+  function render(now) {
+    const w = window.innerWidth, h = window.innerHeight;
+    S = h / VIEW_H; // 一屏看到多少世界：高度固定 VIEW_H 个世界单位
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.fillStyle = '#0b0518';
+    ctx.fillRect(0, 0, w, h);
+
+    const scale = S;
+    const ox = w / 2 - camX * scale, oy = h / 2 - camY * scale;
+    const halfW = w / (2 * scale), halfH = h / (2 * scale);
+    const vx0 = camX - halfW - 30, vx1 = camX + halfW + 30, vy0 = camY - halfH - 30, vy1 = camY + halfH + 30;
+
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.scale(scale, scale);
+
+    // 场地底色 + 中心柔光
+    ctx.fillStyle = '#150a2b';
+    ctx.fillRect(0, 0, WORLD, WORLD);
+    const wg = ctx.createRadialGradient(WORLD / 2, WORLD / 2, 80, WORLD / 2, WORLD / 2, 1500);
+    wg.addColorStop(0, 'rgba(120,70,200,0.28)');
+    wg.addColorStop(0.5, 'rgba(70,35,130,0.12)');
+    wg.addColorStop(1, 'rgba(14,6,32,0)');
+    ctx.fillStyle = wg;
+    ctx.fillRect(0, 0, WORLD, WORLD);
+
+    // 网格
+    ctx.lineWidth = lw(1);
+    const gx0 = Math.max(0, Math.floor(vx0 / 80) * 80), gx1 = Math.min(WORLD, vx1);
+    const gy0 = Math.max(0, Math.floor(vy0 / 80) * 80), gy1 = Math.min(WORLD, vy1);
+    const gyA = Math.max(0, vy0), gyB = Math.min(WORLD, vy1);
+    const gxA = Math.max(0, vx0), gxB = Math.min(WORLD, vx1);
+    for (let x = gx0; x <= gx1; x += 80) {
+      ctx.strokeStyle = (x % 320 === 0) ? 'rgba(190,150,255,0.14)' : 'rgba(190,150,255,0.065)';
+      ctx.beginPath(); ctx.moveTo(x, gyA); ctx.lineTo(x, gyB); ctx.stroke();
+    }
+    for (let y = gy0; y <= gy1; y += 80) {
+      ctx.strokeStyle = (y % 320 === 0) ? 'rgba(190,150,255,0.14)' : 'rgba(190,150,255,0.065)';
+      ctx.beginPath(); ctx.moveTo(gxA, y); ctx.lineTo(gxB, y); ctx.stroke();
+    }
+
+    // 世界边界发光框
+    ctx.save();
+    ctx.shadowColor = '#ff8fc7';
+    ctx.shadowBlur = 26;
+    ctx.strokeStyle = '#f5d182';
+    ctx.lineWidth = lw(5);
+    ctx.strokeRect(0, 0, WORLD, WORLD);
+    ctx.strokeStyle = 'rgba(255,143,199,0.85)';
+    ctx.lineWidth = lw(2);
+    ctx.strokeRect(0, 0, WORLD, WORLD);
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(139,233,255,0.4)';
+    ctx.lineWidth = lw(2);
+    ctx.strokeRect(lw(11), lw(11), WORLD - lw(22), WORLD - lw(22));
+
+    // 豆子
+    for (const p of pellets) {
+      if (!p.alive) continue;
+      if (p.x < vx0 || p.x > vx1 || p.y < vy0 || p.y > vy1) continue;
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.beginPath(); ctx.arc(p.x - p.r * 0.3, p.y - p.r * 0.3, p.r * 0.34, 0, TAU); ctx.fill();
+    }
+
+    // AI 球（小到大绘制）
+    const vis = bots.filter(b => b.alive && b.x > vx0 - b.r && b.x < vx1 + b.r && b.y > vy0 - b.r && b.y < vy1 + b.r);
+    vis.sort((a, b) => a.r - b.r);
+    for (const b of vis) drawBall(b.x, b.y, b.r, b.color, b.name, false, now);
+
+    // 玩家
+    if (player.alive) {
+      if (player.invuln > 0 || status === 'ready') {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(245,209,130,' + (0.36 + 0.26 * Math.sin(now * 0.009)).toFixed(3) + ')';
+        ctx.lineWidth = lw(3);
+        ctx.setLineDash([lw(9), lw(7)]);
+        ctx.shadowColor = '#f5d182';
+        ctx.shadowBlur = 14;
+        ctx.beginPath(); ctx.arc(player.x, player.y, player.r + 11, 0, TAU); ctx.stroke();
+        ctx.restore();
+      }
+      if (player.dashT > 0) {
+        ctx.strokeStyle = 'rgba(255,143,199,0.85)';
+        ctx.lineWidth = lw(4);
+        ctx.beginPath(); ctx.arc(player.x, player.y, player.r + 6, 0, TAU); ctx.stroke();
+      }
+      drawBall(player.x, player.y, player.r, '#f5d182', '你', true, now);
+    }
+
+    // 飘字
+    for (const f of popups) {
+      const age = (now - f.born) / 800;
+      if (age >= 1 || age < 0) continue;
+      const size = f.text.length > 3 ? 20 : 24;
+      ctx.font = '900 ' + size + 'px "PingFang SC","Noto Sans SC",system-ui,sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.globalAlpha = 1 - age;
+      ctx.lineWidth = lw(3.5);
+      ctx.strokeStyle = 'rgba(14,6,32,0.8)';
+      const fy = f.y - 46 * age;
+      ctx.strokeText(f.text, f.x, fy);
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.text, f.x, fy);
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+
+    // 暗角
+    const vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.36, w / 2, h / 2, Math.max(w, h) * 0.78);
+    vg.addColorStop(0, 'rgba(10,4,22,0)');
+    vg.addColorStop(1, 'rgba(6,2,14,0.55)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, w, h);
+
+    // HUD
+    syncHud(false);
+    updateDashBtn();
+    if (now - lastBoardAt >= 500) { lastBoardAt = now; renderBoard(); }
+  }
+
+  function syncHud(force) {
+    const sc = scoreOf(player.r);
+    if (sc > best) { best = sc; bestDirty = true; }
+    const t = Math.floor(elapsed);
+    const ts = String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+    if (force || hud.sc !== sc) { sScore.textContent = sc; hud.sc = sc; }
+    if (force || hud.best !== best) { sBest.textContent = best; hud.best = best; }
+    if (force || hud.ts !== ts) { sTime.textContent = ts; hud.ts = ts; }
+  }
+  function updateDashBtn() {
+    const ratio = Math.max(0, Math.min(1, player.dashCd / DASH_CD));
+    dashBtn.classList.toggle('cool', player.dashCd > 0);
+    if (ratio > 0) {
+      dashRing.style.background = 'conic-gradient(rgba(10,4,22,.72) ' + (ratio * 360).toFixed(0) + 'deg, rgba(10,4,22,0) 0)';
+      dashTxt.textContent = player.dashCd.toFixed(1);
+    } else {
+      dashRing.style.background = 'none';
+      dashTxt.textContent = '冲刺';
+    }
+  }
+  function renderBoard() {
+    const rows = [{ name: '你', r: player.r, me: true }];
+    for (const b of bots) if (b.alive) rows.push({ name: b.name, r: b.r, me: false });
+    rows.sort((a, b) => b.r - a.r);
+    let top = rows.slice(0, 6);
+    const meIdx = rows.findIndex(r => r.me);
+    if (meIdx >= 6) top = rows.slice(0, 5).concat([rows[meIdx]]);
+    let html = '';
+    for (const row of top) {
+      const rank = rows.indexOf(row) + 1;
+      html += '<div class="brow' + (row.me ? ' me' : '') + '"><span class="rk">' + rank + '</span><span class="nm">' + row.name + '</span><span class="sc">' + scoreOf(row.r) + '</span></div>';
+    }
+    boardEl.innerHTML = html;
+  }
+
+  // ---------- input ----------
+  canvas.addEventListener('pointerdown', function (e) {
+    if (status !== 'playing' || dragId !== null) return;
+    dragId = e.pointerId;
+    dragSX = e.clientX; dragSY = e.clientY;
+    dragActive = false;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    e.preventDefault();
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (dragId !== e.pointerId) return;
+    const dx = e.clientX - dragSX, dy = e.clientY - dragSY;
+    const d = Math.hypot(dx, dy);
+    if (d < DRAG_THRESH) { dragActive = false; return; } // 阈值 8px
+    dragActive = true;
+    dragDir.x = dx / d; dragDir.y = dy / d;
+  });
+  function endDrag(e) {
+    if (dragId !== e.pointerId) return;
+    dragId = null; dragActive = false;
+    dragDir.x = 0; dragDir.y = 0;
+  }
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+  canvas.addEventListener('lostpointercapture', endDrag);
+
+  // 键盘
+  const KEYMAP = {
+    KeyW: { x: 0, y: -1 }, KeyS: { x: 0, y: 1 }, KeyA: { x: -1, y: 0 }, KeyD: { x: 1, y: 0 },
+    ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 }, ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 }
+  };
+  const heldKeys = new Map();
+  let keyOrder = [];
+  function computeKeyDir() {
+    const last = keyOrder[keyOrder.length - 1];
+    const d = last ? heldKeys.get(last) : null;
+    keyDir.x = d ? d.x : 0;
+    keyDir.y = d ? d.y : 0;
+  }
+  window.addEventListener('keydown', function (e) {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (!e.repeat) { if (status === 'playing') doDash(); else if (status === 'ready') startGame(); }
+      return;
+    }
+    if (e.code === 'Escape' || e.code === 'KeyP') {
+      if (!e.repeat && (status === 'playing' || status === 'paused')) togglePause();
+      return;
+    }
+    const d = KEYMAP[e.code];
+    if (!d) return;
+    e.preventDefault();
+    if (!heldKeys.has(e.code)) { heldKeys.set(e.code, d); keyOrder.push(e.code); computeKeyDir(); }
+  });
+  window.addEventListener('keyup', function (e) {
+    if (!heldKeys.has(e.code)) return;
+    heldKeys.delete(e.code);
+    keyOrder = keyOrder.filter(c => heldKeys.has(c));
+    computeKeyDir();
+  });
+  window.addEventListener('blur', function () {
+    heldKeys.clear(); keyOrder = []; computeKeyDir();
+    dragId = null; dragActive = false; dragDir.x = 0; dragDir.y = 0;
+  });
+
+  // 按钮
+  el('btnStart').addEventListener('click', startGame);
+  el('btnAgain').addEventListener('click', startGame);
+  el('btnResume').addEventListener('click', togglePause);
+  el('btnWinGo').addEventListener('click', function () { status = 'playing'; show('ovWin', false); });
+  el('pauseBtn').addEventListener('click', function () { togglePause(); });
+  dashBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); doDash(); });
+  dashBtn.addEventListener('click', function (e) { e.preventDefault(); });
+
+  // ---------- main loop ----------
+  let lastT = performance.now();
+  function frame() {
+    const now = performance.now();
+    let dt = (now - lastT) / 1000;
+    lastT = now;
+    if (!(dt > 0)) dt = 0.016;
+    if (dt > 0.05) dt = 0.05;
+    if (status === 'playing') update(dt, now);
+    render(now);
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- boot ----------
+  resize();
+  resetGame();
+  requestAnimationFrame(frame);
+
+  // ---------- debug interface ----------
+  window.__agar = {
+    state: function () {
+      return {
+        status: status,
+        score: scoreOf(player.r),
+        best: best,
+        elapsed: +elapsed.toFixed(2),
+        pellets: pellets.filter(p => p.alive).length,
+        pelletsTotal: pellets.length,
+        botsAlive: bots.filter(b => b.alive).length,
+        invuln: +player.invuln.toFixed(2),
+        dashCd: +player.dashCd.toFixed(2),
+        debugDir: { x: debugDir.x, y: debugDir.y },
+        board: boardEl.innerText.replace(/\n/g, ' | '),
+        overlays: ['ovStart', 'ovPause', 'ovEnd', 'ovWin'].filter(id => !el(id).classList.contains('hide'))
+      };
+    },
+    player: function () {
+      return { x: +player.x.toFixed(1), y: +player.y.toFixed(1), r: +player.r.toFixed(2), alive: player.alive, invuln: +player.invuln.toFixed(2), score: scoreOf(player.r), vx: +player.vx.toFixed(1), vy: +player.vy.toFixed(1) };
+    },
+    bots: function () {
+      return bots.map(b => ({ name: b.name, x: +b.x.toFixed(1), y: +b.y.toFixed(1), r: +b.r.toFixed(2), alive: b.alive }));
+    },
+    pellets: function () {
+      return pellets.filter(p => p.alive).map(p => ({ x: Math.round(p.x), y: Math.round(p.y), r: +p.r.toFixed(1) }));
+    },
+    start: function () { startGame(); return status; },
+    feed: function (dx, dy) {
+      const m = Math.hypot(dx || 0, dy || 0);
+      if (m > 0) { debugDir.x = dx / m; debugDir.y = dy / m; } else { debugDir.x = 0; debugDir.y = 0; }
+      return { x: debugDir.x, y: debugDir.y };
+    },
+    dash: function () { return doDash(); },
+    setPlayerR: function (r) { player.r = Math.max(1, +r || 18); return player.r; },
+    setPlayerPos: function (x, y) { player.x = +x; player.y = +y; player.vx = 0; player.vy = 0; clampWorld(player); camX = player.x; camY = player.y; return { x: player.x, y: player.y }; },
+    setInvuln: function (v) { player.invuln = Math.max(0, +v || 0); return player.invuln; },
+    setElapsed: function (v) { elapsed = Math.max(0, +v || 0); return elapsed; },
+    nearestBot: function () {
+      let bestB = null, bd = 1e9;
+      for (const b of bots) {
+        if (!b.alive) continue;
+        const d = Math.hypot(b.x - player.x, b.y - player.y);
+        if (d < bd) { bd = d; bestB = b; }
+      }
+      return bestB ? { name: bestB.name, x: +bestB.x.toFixed(1), y: +bestB.y.toFixed(1), r: +bestB.r.toFixed(2), dist: +bd.toFixed(1) } : null;
+    },
+    eatNearestBot: function () {
+      const cands = bots.filter(b => b.alive && player.r > b.r * 1.08);
+      if (!cands.length) return { ok: false, reason: '没有能吃的 bot（先把玩家调大）', playerR: +player.r.toFixed(2), bots: bots.filter(b => b.alive).map(b => ({ name: b.name, r: +b.r.toFixed(1) })) };
+      cands.sort((a, b) => a.r - b.r); // 吃最小的，稳
+      const b = cands[0];
+      const before = scoreOf(player.r);
+      player.r += b.r * 0.35;
+      b.alive = false; b.respawnAt = performance.now() + 2400; b.vx = 0; b.vy = 0;
+      const after = scoreOf(player.r);
+      popups.push({ text: '+' + (after - before), x: b.x, y: b.y - b.r * 0.5, color: '#f5d182', born: performance.now() });
+      return { ok: true, name: b.name, botR: +b.r.toFixed(2), before: before, after: after, playerR: +player.r.toFixed(2) };
+    },
+    forceEnd: function (name) { endGame(name || '阿圆'); return status; },
+    pause: function () { if (status === 'playing') togglePause(); return status; },
+    resume: function () { if (status === 'paused') togglePause(); return status; }
+  };
+})();
+</script>
+</body>
+</html>

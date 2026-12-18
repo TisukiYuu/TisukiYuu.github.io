@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>附近寻宝 · 定位雷达</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;min-height:100%}
+  body{
+    font-family:"PingFang SC","Noto Sans SC",system-ui,-apple-system,sans-serif;
+    color:#f6f0ff;background:#0d0520;
+    background-image:
+      radial-gradient(820px 480px at -10% -10%,rgba(120,92,255,.55),transparent 62%),
+      radial-gradient(760px 480px at 110% 4%,rgba(255,84,168,.42),transparent 62%),
+      radial-gradient(680px 520px at 50% 118%,rgba(70,220,190,.28),transparent 62%),
+      linear-gradient(165deg,#1d0b3a 0%,#140a2c 45%,#0a0418 100%);
+    min-height:100vh;min-height:100dvh;
+    padding:calc(14px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom));
+    -webkit-font-smoothing:antialiased;
+  }
+  .shell{max-width:520px;margin:0 auto}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .back{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:#f3e9ff;font-size:13px;font-weight:800;
+    padding:9px 14px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18)}
+  .back:active{transform:scale(.96)}
+  .score{font-size:12px;font-weight:800;color:#ffe08a;padding:8px 13px;border-radius:999px;
+    background:rgba(255,190,70,.14);border:1px solid rgba(255,210,110,.35)}
+  h1{font-size:26px;line-height:1.2;margin:2px 0 6px;
+    background:linear-gradient(100deg,#fff 0,#b8f5e6 30%,#9fc6ff 60%,#ffb7e6 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{font-size:12.5px;color:#c9b8e6;line-height:1.75;margin:0 0 14px}
+
+  /* 雷达 */
+  .stage{position:relative;display:flex;align-items:center;justify-content:center;margin:6px 0 30px}
+  .radar{position:relative;width:min(80vw,310px);aspect-ratio:1/1;border-radius:50%;
+    background:radial-gradient(circle at 50% 50%,rgba(80,200,255,.14),rgba(20,10,50,.75) 62%,rgba(8,4,24,.92) 100%);
+    border:2px solid rgba(140,200,255,.32);
+    box-shadow:0 0 60px rgba(80,160,255,.28),inset 0 0 46px rgba(60,120,255,.22)}
+  .radar::before{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
+    background:
+      radial-gradient(circle,transparent 0 32.6%,rgba(140,200,255,.22) 33% 33.7%,transparent 34% 65.6%,rgba(140,200,255,.18) 66% 66.7%,transparent 67%),
+      linear-gradient(90deg,transparent 49.5%,rgba(140,200,255,.12) 49.7% 50.3%,transparent 50.5%),
+      linear-gradient(0deg,transparent 49.5%,rgba(140,200,255,.12) 49.7% 50.3%,transparent 50.5%);}
+  .sweep{position:absolute;inset:0;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .4s;
+    background:conic-gradient(from 0deg,rgba(130,230,255,.38),rgba(130,230,255,.04) 24%,transparent 30%);
+    animation:spin 3.6s linear infinite}
+  .radar.live .sweep{opacity:1}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .dial{position:absolute;inset:0;border-radius:50%;transition:transform .25s linear}
+  .cmark{position:absolute;font-size:11px;font-weight:900;color:rgba(190,225,255,.7);transform:translate(-50%,-50%)}
+  .cmark.n{color:#ff8fb6}
+  .dot{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;font-size:17px;
+    background:radial-gradient(circle at 35% 30%,rgba(255,220,120,.95),rgba(255,140,40,.85));
+    box-shadow:0 0 16px rgba(255,190,80,.85);transition:transform .2s,opacity .3s}
+  .dot.edge{opacity:.55;transform:scale(.82)}
+  .dot.near{animation:jump .9s ease-in-out infinite}
+  @keyframes jump{50%{transform:translateY(-4px) scale(1.08)}}
+  .dot.got{background:radial-gradient(circle at 35% 30%,rgba(150,255,210,.95),rgba(40,190,150,.8));box-shadow:0 0 14px rgba(90,240,180,.7);opacity:.9}
+  .me{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;
+    background:#7fe3ff;box-shadow:0 0 0 6px rgba(110,210,255,.18),0 0 22px rgba(110,210,255,.9)}
+  .me::after{content:"";position:absolute;inset:-14px;border-radius:50%;border:1px solid rgba(130,220,255,.5);animation:ping 1.8s ease-out infinite}
+  @keyframes ping{0%{transform:scale(.5);opacity:.9}100%{transform:scale(1.5);opacity:0}}
+  .hdg{position:absolute;top:calc(100% + 7px);left:50%;transform:translateX(-50%);font-size:10.5px;color:#9fd8ff;font-weight:800;letter-spacing:.08em;white-space:nowrap}
+
+  /* 引导行 */
+  .guide{padding:12px 14px;border-radius:18px;margin:0 0 12px;font-size:13.5px;line-height:1.65;
+    background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14)}
+  .guide .big{font-size:17px;font-weight:900;color:#fff;display:block;margin-bottom:2px}
+  .guide .big em{font-style:normal;color:#ffd66b}
+  .guide .hint{font-size:12px;color:#b9a9d8}
+
+  .btn{display:block;width:100%;border:0;cursor:pointer;font-family:inherit;font-weight:900;font-size:16px;color:#fff;
+    padding:15px 18px;border-radius:18px;letter-spacing:.02em;
+    background:linear-gradient(120deg,#ff54a8 0%,#a45cff 55%,#4f8cff 100%);
+    box-shadow:0 12px 30px rgba(160,80,255,.4),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .1s,opacity .2s}
+  .btn:active{transform:scale(.98)}
+  .btn:disabled{opacity:.4;cursor:default;box-shadow:none}
+  .btn.gold{background:linear-gradient(120deg,#ffc44d,#ff7a3d 55%,#ff4d8d)}
+  .btn.ghost{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);box-shadow:none;font-size:13.5px;padding:12px 16px;margin-top:10px}
+
+  .sec{margin-top:18px}
+  .sec h2{font-size:14px;font-weight:900;color:#ffd9ee;margin:0 0 9px;letter-spacing:.04em}
+  .tlist{display:flex;flex-direction:column;gap:8px}
+  .titem{display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:16px;
+    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);font-size:13px}
+  .titem .ti{font-size:20px;width:26px;text-align:center}
+  .titem .tn{flex:1;min-width:0}
+  .titem .tn b{display:block;font-weight:800;color:#fff}
+  .titem .tn span{font-size:11.5px;color:#b7a7d6}
+  .titem.done{border-color:rgba(90,240,180,.4);background:rgba(70,220,170,.08)}
+  .titem.done .tn b{color:#9ff0cc}
+  .titem .dist{font-weight:900;color:#ffd66b;font-size:13px;white-space:nowrap}
+
+  .lms{display:flex;flex-direction:column;gap:7px}
+  .lm{display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:14px;background:rgba(255,255,255,.05);
+    border:1px solid rgba(255,255,255,.1);font-size:12.5px}
+  .lm .em{font-size:17px}
+  .lm .nm{flex:1;min-width:0;color:#efe6ff;font-weight:700}
+  .lm .km{color:#9fd8ff;font-weight:900;white-space:nowrap}
+  .lm .dir{color:#b7a7d6;font-size:11px;width:34px;text-align:right}
+  .lmfirst{border-color:rgba(255,200,90,.45);background:rgba(255,190,70,.09)}
+
+  .foot{margin-top:18px;font-size:11px;color:#8f7fb0;text-align:center;line-height:1.8}
+
+  /* 开箱弹层 */
+  .mask{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;padding:24px;
+    background:rgba(6,2,18,.78);backdrop-filter:blur(6px)}
+  .mask.show{display:flex;animation:fade .25s ease}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .box{width:100%;max-width:330px;border-radius:26px;padding:24px 20px 20px;text-align:center;position:relative;overflow:hidden;
+    background:linear-gradient(160deg,#3a1a6e 0%,#1e0d40 55%,#12082a 100%);
+    border:1px solid rgba(255,220,140,.45);box-shadow:0 24px 70px rgba(0,0,0,.6),0 0 60px rgba(255,180,80,.25);
+    animation:pop .32s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes pop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
+  .box .rare{display:inline-block;font-size:11px;font-weight:900;letter-spacing:.14em;padding:5px 12px;border-radius:999px;
+    background:rgba(255,210,110,.18);border:1px solid rgba(255,210,110,.5);color:#ffd66b;margin-bottom:12px}
+  .box .bigemo{font-size:58px;line-height:1;margin:2px 0 8px;filter:drop-shadow(0 8px 22px rgba(255,180,80,.6))}
+  .box h3{margin:0 0 6px;font-size:21px;font-weight:900;color:#fff}
+  .box .pts{font-size:34px;font-weight:900;color:#ffd66b;letter-spacing:.02em;margin:2px 0 8px}
+  .box .txt{font-size:12.5px;color:#c9b8e6;line-height:1.75;margin:0 0 16px}
+  .box .btn{font-size:15px;padding:13px}
+
+  .toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);
+    font-size:12.5px;padding:10px 16px;border-radius:999px;background:rgba(20,10,40,.92);border:1px solid rgba(255,255,255,.18);
+    opacity:0;pointer-events:none;transition:.25s;z-index:40;max-width:86vw;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="top">
+    <a class="back" href="/games.html">← 游戏厅</a>
+    <span class="score" id="scoreBox">⭐ 0 分</span>
+  </div>
+
+  <h1>附近寻宝 · 定位雷达</h1>
+  <p class="sub">每天在你附近藏 3 个宝箱，不用走路也能看到方向；真走到 <b>30 米以内</b>，才能开箱拿走宝物。定位只在本机算，点击「开启定位」开始。</p>
+
+  <div class="stage">
+    <div class="radar" id="radar">
+      <div class="sweep"></div>
+      <div class="dial" id="dial">
+        <div class="cmark n" style="left:50%;top:8px">N</div>
+        <div class="cmark" style="left:calc(100% - 10px);top:50%">E</div>
+        <div class="cmark" style="left:50%;top:calc(100% - 8px)">S</div>
+        <div class="cmark" style="left:10px;top:50%">W</div>
+        <div id="dots"></div>
+      </div>
+      <div class="me"></div>
+      <div class="hdg" id="hdg">上北</div>
+    </div>
+  </div>
+
+  <div class="guide" id="guide">
+    <span class="big" id="gBig">还没开定位</span>
+    <span class="hint" id="gHint">点下面的按钮，允许使用定位后，雷达会显示你身边的宝箱。</span>
+  </div>
+
+  <button class="btn" id="mainBtn">📍 开启定位</button>
+
+  <div class="sec">
+    <h2>今日 3 个宝箱</h2>
+    <div class="tlist" id="tlist"></div>
+  </div>
+
+  <div class="sec">
+    <h2>你离世界名胜有多远</h2>
+    <div class="lms" id="lms"><div class="lm"><span class="em">📍</span><span class="nm">开定位后显示</span><span class="km">—</span><span class="dir"></span></div></div>
+  </div>
+
+  <div class="foot">每天 0 点刷新宝箱</div>
+</div>
+
+<div class="mask" id="mask">
+  <div class="box">
+    <div class="rare" id="rk">稀有</div>
+    <div class="bigemo" id="be">🎁</div>
+    <h3 id="bn">宝物</h3>
+    <div class="pts" id="bp">+0</div>
+    <p class="txt" id="bt"></p>
+    <button class="btn gold" id="bclose">收下宝物</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+
+  var KEY = 'fx_hunt_v1';
+  var RANGE = 600;          // 雷达半径（米）
+  var DIG_R = 30;           // 开箱距离（米）
+  var DIRECTIONS = ['北', '东北', '东', '东南', '南', '西南', '西', '西北'];
+
+  var TREASURES = [
+    { n: '青铜怀表', e: '⌚', r: '稀有', p: 66, t: '表针停在三点一刻，像谁在等你。' },
+    { n: '月光贝壳', e: '🐚', r: '普通', p: 38, t: '贴在耳边，好像能听见远处的海。' },
+    { n: '朱砂罗盘', e: '🧭', r: '传说', p: 88, t: '它不指南北，只指你想去的地方。' },
+    { n: '旧城邮票', e: '📜', r: '普通', p: 32, t: '邮戳模糊，只认得「东街」两个字。' },
+    { n: '鎏金书签', e: '🔖', r: '稀有', p: 64, t: '夹在书里，替你记住了最喜欢的那一页。' },
+    { n: '星图玻璃珠', e: '🔮', r: '传说', p: 92, t: '对着光看，里面是一小片完整的夜空。' },
+    { n: '褪色铜钱', e: '🪙', r: '普通', p: 35, t: '一面是字，一面是花，翻面时有点凉。' },
+    { n: '青瓷小瓶', e: '🏺', r: '稀有', p: 70, t: '摇一摇，里面有很轻的风声。' },
+    { n: '红绳平安扣', e: '🧿', r: '稀有', p: 62, t: '系在手腕上，据说会带来一段好运。' },
+    { n: '钢笔帽', e: '🖋️', r: '普通', p: 30, t: '不知道是谁的，但手感很好。' },
+    { n: '半张地图', e: '🗺️', r: '稀有', p: 68, t: '只画了一半，剩下的一半要你自己走。' },
+    { n: '会唱歌的石头', e: '🪨', r: '传说', p: 96, t: '放在口袋里，偶尔会哼一小段调子。' }
+  ];
+
+  var LANDMARKS = [
+    { n: '埃菲尔铁塔', e: '🗼', lat: 48.8584, lon: 2.2945 },
+    { n: '吉萨金字塔', e: '🔺', lat: 29.9792, lon: 31.1342 },
+    { n: '万里长城', e: '🧱', lat: 40.3540, lon: 116.0067 },
+    { n: '自由女神像', e: '🗽', lat: 40.6892, lon: -74.0445 },
+    { n: '悉尼歌剧院', e: '🎭', lat: -33.8568, lon: 151.2153 },
+    { n: '富士山', e: '🗻', lat: 35.3606, lon: 138.7274 },
+    { n: '泰姬陵', e: '🕌', lat: 27.1751, lon: 78.0421 },
+    { n: '大本钟', e: '🕰️', lat: 51.5007, lon: -0.1246 },
+    { n: '罗马斗兽场', e: '🏛️', lat: 41.8902, lon: 12.4922 },
+    { n: '比萨斜塔', e: '🏗️', lat: 43.7230, lon: 10.3966 },
+    { n: '秦始皇兵马俑', e: '🗿', lat: 34.3841, lon: 109.2785 },
+    { n: '上海迪士尼城堡', e: '🏰', lat: 31.1440, lon: 121.6580 }
+  ];
+
+  var S = {
+    pos: null, acc: 0, heading: null, watchId: null,
+    anchor: null, day: '', spots: [],
+    score: 0, total: 0, dug: {}, days: [], streak: 0,
+    lastFix: 0
+  };
+
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function hashStr(s) {
+    var h = 2166136261 >>> 0;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function rad(d) { return d * Math.PI / 180; }
+  function deg(r) { return r * 180 / Math.PI; }
+
+  function distM(a, b) {
+    var R = 6371000;
+    var dLat = rad(b.lat - a.lat), dLon = rad(b.lon - a.lon);
+    var la1 = rad(a.lat), la2 = rad(b.lat);
+    var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(la1) * Math.cos(la2) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+  // 从 a 指向 b 的方位角（0=北，顺时针）
+  function bearingTo(a, b) {
+    var la1 = rad(a.lat), la2 = rad(b.lat), dLon = rad(b.lon - a.lon);
+    var y = Math.sin(dLon) * Math.cos(la2);
+    var x = Math.cos(la1) * Math.sin(la2) - Math.sin(la1) * Math.cos(la2) * Math.cos(dLon);
+    return (deg(Math.atan2(y, x)) + 360) % 360;
+  }
+  function dirName(b) {
+    return DIRECTIONS[Math.round(b / 45) % 8];
+  }
+  function offsetLatLon(lat, lon, bearing, dist) {
+    var R = 6371000;
+    var br = rad(bearing), d = dist / R;
+    var la1 = rad(lat), lo1 = rad(lon);
+    var la2 = Math.asin(Math.sin(la1) * Math.cos(d) + Math.cos(la1) * Math.sin(d) * Math.cos(br));
+    var lo2 = lo1 + Math.atan2(Math.sin(br) * Math.sin(d) * Math.cos(la1), Math.cos(d) - Math.sin(la1) * Math.sin(la2));
+    return { lat: deg(la2), lon: deg(lo2) };
+  }
+  function fmtDist(m) {
+    if (m < 1000) return Math.round(m) + ' 米';
+    return (m / 1000).toFixed(m < 10000 ? 2 : 1) + ' 公里';
+  }
+
+  /* ---------- 存档 ---------- */
+  function loadSave() {
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { raw = null; }
+    S.day = todayStr();
+    if (raw && typeof raw === 'object') {
+      S.total = raw.total || 0;
+      S.days = Array.isArray(raw.days) ? raw.days : [];
+      S.streak = raw.streak || 0;
+      if (raw.day === S.day) {
+        S.score = raw.score || 0;
+        S.dug = raw.dug || {};
+        S.anchor = raw.anchor || null;
+      }
+    }
+    if (S.days.indexOf(S.day) < 0 && S.dug && Object.keys(S.dug).length) S.days.push(S.day);
+  }
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({
+        day: S.day, anchor: S.anchor, dug: S.dug, score: S.score,
+        total: S.total, days: S.days, streak: S.streak
+      }));
+    } catch (e) { }
+  }
+
+  /* ---------- 每天的宝箱 ---------- */
+  function makeSpots() {
+    var a = S.anchor;
+    if (!a) return [];
+    var rnd = mulberry32(hashStr(S.day + '|' + a.lat.toFixed(2) + '|' + a.lon.toFixed(2)));
+    var out = [];
+    var used = {};
+    for (var i = 0; i < 3; i++) {
+      var bearing = Math.floor(rnd() * 360);
+      var dist = 140 + Math.floor(rnd() * 440);        // 140 ~ 580 米
+      var ti;
+      var guard = 0;
+      do { ti = Math.floor(rnd() * TREASURES.length); guard++; } while (used[ti] && guard < 40);
+      used[ti] = 1;
+      var t = TREASURES[ti];
+      var p = offsetLatLon(a.lat, a.lon, bearing, dist);
+      out.push({
+        id: S.day + '-' + i, idx: i, t: t,
+        lat: p.lat, lon: p.lon, bearing: bearing, dist0: Math.round(dist)
+      });
+    }
+    return out;
+  }
+
+  /* ---------- 渲染 ---------- */
+  function toast(msg) {
+    var el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { el.classList.remove('show'); }, 2200);
+  }
+
+  function setHeading(h) {
+    S.heading = h;
+    var dial = $('dial');
+    if (h == null) { dial.style.transform = 'rotate(0deg)'; $('hdg').textContent = '上北'; return; }
+    dial.style.transform = 'rotate(' + (-h).toFixed(1) + 'deg)';
+    $('hdg').textContent = '手机朝向 ' + Math.round(h) + '°';
+  }
+
+  function renderDots() {
+    var box = $('dots');
+    box.innerHTML = '';
+    if (!S.pos || !S.spots.length) return;
+    var la = rad(S.pos.lat);
+    for (var i = 0; i < S.spots.length; i++) {
+      var sp = S.spots[i];
+      var d = distM(S.pos, sp);
+      var br = bearingTo(S.pos, sp);
+      var dx = Math.sin(rad(br)) * d, dy = Math.cos(rad(br)) * d;
+      var k = Math.min(1, d / RANGE);
+      var ang = rad(br);
+      // 投影到平面：东 = +x，北 = -y
+      var px = 50 + Math.sin(ang) * k * 46;
+      var py = 50 - Math.cos(ang) * k * 46;
+      var el = document.createElement('div');
+      el.className = 'dot' + (d > RANGE ? ' edge' : '') + (S.dug[sp.id] ? ' got' : (d <= DIG_R ? ' near' : ''));
+      el.style.left = px + '%';
+      el.style.top = py + '%';
+      el.textContent = S.dug[sp.id] ? '✅' : '🎁';
+      el.title = sp.t.n;
+      box.appendChild(el);
+    }
+  }
+
+  function nearestSpot() {
+    if (!S.pos || !S.spots.length) return null;
+    var best = null, bd = Infinity;
+    for (var i = 0; i < S.spots.length; i++) {
+      var sp = S.spots[i];
+      if (S.dug[sp.id]) continue;
+      var d = distM(S.pos, sp);
+      if (d < bd) { bd = d; best = { sp: sp, d: d, br: bearingTo(S.pos, sp) }; }
+    }
+    return best;
+  }
+
+  function renderGuide() {
+    var gb = $('gBig'), gh = $('gHint');
+    if (!S.pos) return;
+    var allDone = S.spots.length && S.spots.every(function (s) { return S.dug[s.id]; });
+    if (allDone) {
+      gb.innerHTML = '今日 <em>3</em> 个宝箱全部挖完';
+      gh.textContent = '明天 0 点会在你附近刷新新的宝箱，记得回来。';
+      $('mainBtn').textContent = '🔄 再定位一次';
+      $('mainBtn').classList.remove('gold');
+      $('mainBtn').disabled = false;
+      return;
+    }
+    var nb = nearestSpot();
+    if (!nb) return;
+    var d = nb.d, br = nb.br;
+    var arrow = '↑↗→↘↓↙←↖'.charAt(Math.round(br / 45) % 8);
+    if (d <= DIG_R) {
+      gb.innerHTML = '宝箱就在脚边啦！快开 <em>' + nb.sp.t.n + '</em>';
+      gh.textContent = '点下面的金色按钮，把宝箱打开。';
+      var mb = $('mainBtn');
+      mb.textContent = '🎁 开挖宝箱！';
+      mb.classList.add('gold');
+      mb.disabled = false;
+    } else {
+      gb.innerHTML = '最近的宝箱在 <em>' + arrow + ' ' + dirName(br) + '</em> 方向，还差 <em>' + fmtDist(d) + '</em>';
+      var extra = '';
+      if (d > RANGE) extra = '（在雷达范围外，先朝这个方向走）';
+      gh.textContent = '朝那边走，距离变成 30 米以内就能开挖' + extra;
+      var mb2 = $('mainBtn');
+      mb2.textContent = '🎁 距离还差 ' + fmtDist(d);
+      mb2.classList.remove('gold');
+      mb2.disabled = true;
+    }
+  }
+
+  function renderList() {
+    var box = $('tlist');
+    box.innerHTML = '';
+    if (!S.spots.length) {
+      box.innerHTML = '<div class="titem"><span class="ti">📍</span><span class="tn"><b>开定位后显示</b><span>每天 3 个，位置固定</span></span></div>';
+      return;
+    }
+    for (var i = 0; i < S.spots.length; i++) {
+      var sp = S.spots[i];
+      var done = !!S.dug[sp.id];
+      var d = S.pos ? distM(S.pos, sp) : null;
+      var div = document.createElement('div');
+      div.className = 'titem' + (done ? ' done' : '');
+      div.innerHTML =
+        '<span class="ti">' + (done ? '✅' : sp.t.e) + '</span>' +
+        '<span class="tn"><b>' + (done ? sp.t.n : '神秘宝箱 · ' + sp.t.r) + '</b><span>' +
+        (done ? ('已挖到 · +' + sp.t.p + ' 分 · ' + sp.t.t) : '在起点' + dirName(sp.bearing) + ' ' + sp.dist0 + ' 米处') +
+        '</span></span>' +
+        '<span class="dist">' + (done ? '已开' : (d == null ? '?' : fmtDist(d))) + '</span>';
+      box.appendChild(div);
+    }
+  }
+
+  function renderLandmarks() {
+    var box = $('lms');
+    if (!S.pos) return;
+    var arr = LANDMARKS.map(function (l) {
+      var d = distM(S.pos, l);
+      return { l: l, d: d, br: bearingTo(S.pos, l) };
+    });
+    arr.sort(function (x, y) { return x.d - y.d; });
+    var html = '';
+    for (var i = 0; i < arr.length; i++) {
+      var it = arr[i];
+      var arrow = '↑↗→↘↓↙←↖'.charAt(Math.round(it.br / 45) % 8);
+      var fly = it.d > 80000 ? ('飞 ' + Math.max(1, Math.round(it.d / 800000 * 10) / 10 + 1.5) + ' 小时') : '就在附近';
+      html += '<div class="lm' + (i === 0 ? ' lmfirst' : '') + '">' +
+        '<span class="em">' + it.l.e + '</span>' +
+        '<span class="nm">' + it.l.n + (i === 0 ? ' · 最近' : '') + '<br><span style="font-size:10.5px;color:#8f7fb0;font-weight:500">' + arrow + ' ' + dirName(it.br) + ' · ' + fly + '</span></span>' +
+        '<span class="km">' + fmtDist(it.d) + '</span>' +
+        '</div>';
+    }
+    box.innerHTML = html;
+  }
+
+  function renderScore() {
+    var n = 0;
+    for (var k in S.dug) if (Object.prototype.hasOwnProperty.call(S.dug, k)) n++;
+    $('scoreBox').textContent = '⭐ ' + S.score + ' 分';
+  }
+
+  function renderAll() {
+    renderScore();
+    renderDots();
+    renderGuide();
+    renderList();
+    renderLandmarks();
+  }
+
+  /* ---------- 定位 ---------- */
+  function onPos(p) {
+    S.pos = { lat: p.coords.latitude, lon: p.coords.longitude };
+    S.acc = p.coords.accuracy || 0;
+    S.lastFix = Date.now();
+    if (!S.anchor) {
+      // 今天第一次定位：以当前点作为今日宝箱的“起点”，今天的宝箱位置固定下来
+      S.anchor = { lat: S.pos.lat, lon: S.pos.lon };
+      S.spots = makeSpots();
+      save();
+    } else if (!S.spots.length) {
+      S.spots = makeSpots();
+    }
+    $('radar').classList.add('live');
+    $('guide').classList.remove('hintonly');
+    renderAll();
+    if (S.acc > 120) { $('gHint').textContent = '定位精度 ±' + Math.round(S.acc) + ' 米，到空旷一点的地方会更准'; }
+    var nb = nearestSpot();
+    if (nb && nb.d <= DIG_R && !$('mainBtn').disabled === false) { /* state handled in renderGuide */ }
+  }
+
+  function onErr(e) {
+    var msg = '定位失败';
+    if (e && e.code === 1) msg = '你没给定位权限：在弹窗里点「允许」，或到手机设置 → 应用 → 人格测试 → 权限 → 位置，允许定位';
+    else if (e && e.code === 2) msg = '暂时拿不到位置：打开手机的「位置信息」开关再试一次';
+    else if (e && e.code === 3) msg = '定位超时：到窗边或室外再点一次「开启定位」';
+    $('gBig').textContent = '📍 ' + msg;
+    $('gHint').textContent = '点下面的按钮可以再试一次。';
+    $('mainBtn').disabled = false;
+    $('mainBtn').textContent = '📍 重新定位';
+    $('radar').classList.remove('live');
+  }
+
+  function startLocate() {
+    if (!navigator.geolocation) {
+      $('gBig').textContent = '这个浏览器不支持定位';
+      $('gHint').textContent = '换手机自带浏览器或 App 打开这个页面。';
+      return;
+    }
+    $('mainBtn').disabled = true;
+    $('mainBtn').textContent = '📡 正在定位…';
+    $('gBig').textContent = '正在搜索卫星信号…';
+    $('gHint').textContent = '第一次定位可能要几秒，请稍等。';
+    if (S.watchId != null) { try { navigator.geolocation.clearWatch(S.watchId); } catch (e) { } }
+    try {
+      S.watchId = navigator.geolocation.watchPosition(onPos, onErr, {
+        enableHighAccuracy: true, maximumAge: 2000, timeout: 20000
+      });
+    } catch (e) { onErr(e); }
+    // 超时兜底：20 秒没拿到位置就提示
+    clearTimeout(startLocate._t);
+    startLocate._t = setTimeout(function () {
+      if (!S.pos) {
+        $('gBig').textContent = '还没拿到位置';
+        $('gHint').textContent = '确认手机「位置信息」已打开；在 App 里请允许定位权限。';
+        $('mainBtn').disabled = false;
+        $('mainBtn').textContent = '📍 重新定位';
+      }
+    }, 21000);
+  }
+
+  /* ---------- 开箱 ---------- */
+  function dig() {
+    var nb = nearestSpot();
+    if (!nb || nb.d > DIG_R) { toast('还没到宝箱旁边呢'); return; }
+    var sp = nb.sp;
+    S.dug[sp.id] = 1;
+    S.score += sp.t.p;
+    S.total += sp.t.p;
+    if (S.days.indexOf(S.day) < 0) S.days.push(S.day);
+    save();
+    $('rk').textContent = sp.t.r;
+    $('be').textContent = sp.t.e;
+    $('bn').textContent = sp.t.n;
+    $('bp').textContent = '+' + sp.t.p + ' 分';
+    $('bt').textContent = sp.t.t + '（今日已开 ' + Object.keys(S.dug).length + '/3）';
+    $('mask').classList.add('show');
+    if (navigator.vibrate) { try { navigator.vibrate([30, 40, 60]); } catch (e) { } }
+    renderAll();
+  }
+
+  /* ---------- 开始 ---------- */
+  function boot() {
+    loadSave();
+    if (S.anchor && S.day) S.spots = makeSpots();
+    renderAll();
+    $('mainBtn').addEventListener('click', function () {
+      if ($('mainBtn').classList.contains('gold')) { dig(); return; }
+      startLocate();
+    });
+    $('bclose').addEventListener('click', function () {
+      $('mask').classList.remove('show');
+      renderGuide();
+    });
+    // 指南针：有的机型能拿到手机朝向，雷达就会跟着转
+    function onOrient(ev) {
+      var h = null;
+      if (typeof ev.webkitCompassHeading === 'number') h = ev.webkitCompassHeading;
+      else if (ev.absolute && typeof ev.alpha === 'number') h = (360 - ev.alpha) % 360;
+      if (h != null && isFinite(h)) setHeading(h);
+    }
+    try {
+      if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        // iOS 需要用户手势授权，这里静默跳过
+      } else {
+        window.addEventListener('deviceorientationabsolute', onOrient, true);
+        window.addEventListener('deviceorientation', onOrient, true);
+      }
+    } catch (e) { }
+    // 页面隐藏时停掉高频定位，回来再续
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && S.pos == null) return;
+    });
+    window.addEventListener('hashchange', function () { });
+    // 每日刷新：过 0 点自动换新课
+    setInterval(function () {
+      var d = todayStr();
+      if (d !== S.day) {
+        S.day = d; S.dug = {}; S.score = 0; S.anchor = null; S.spots = [];
+        if (S.pos) { S.anchor = { lat: S.pos.lat, lon: S.pos.lon }; S.spots = makeSpots(); }
+        save(); renderAll(); toast('新的一天，新的 3 个宝箱已经在附近等你');
+      }
+    }, 30000);
+    // 自动尝试定位（App 内已授权的话，JS 定位会直接成功）
+    setTimeout(function () { startLocate(); }, 400);
+  }
+
+  window.__hunt = {
+    S: S,
+    spots: function () { return S.spots; },
+    dig: dig,
+    renderAll: renderAll,
+    setPos: function (lat, lon) { onPos({ coords: { latitude: lat, longitude: lon, accuracy: 5 } }); }
+  };
+
+  boot();
+})();
+</script>
+
+<script src="/vendor/ic.js"></script>
+</body>
+</html>

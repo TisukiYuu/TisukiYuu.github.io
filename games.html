@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>游戏厅 · 治愈系多巴胺</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;min-height:100%}
+  body{
+    font-family:"PingFang SC","Noto Sans SC",system-ui,-apple-system,sans-serif;
+    color:#fff7fb;background:#160826;
+    background-image:
+      radial-gradient(900px 520px at -10% -12%,rgba(255,84,168,.5),transparent 62%),
+      radial-gradient(820px 520px at 112% 0%,rgba(120,92,255,.55),transparent 62%),
+      radial-gradient(760px 560px at 50% 118%,rgba(255,190,90,.42),transparent 62%),
+      linear-gradient(165deg,#2a0b45 0%,#1a0a34 45%,#0e0620 100%);
+    min-height:100vh;min-height:100dvh;
+    padding:calc(18px + env(safe-area-inset-top)) 16px calc(34px + env(safe-area-inset-bottom));
+    -webkit-font-smoothing:antialiased;
+  }
+  .shell{max-width:560px;margin:0 auto}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
+  .back{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:#f3e9ff;font-size:13px;font-weight:800;
+    padding:9px 14px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(8px)}
+  .back:active{transform:scale(.96)}
+  .badge{font-size:11.5px;font-weight:800;letter-spacing:.14em;color:#ffd9ee;padding:8px 12px;border-radius:999px;
+    background:linear-gradient(135deg,rgba(255,92,166,.35),rgba(150,110,255,.35));border:1px solid rgba(255,255,255,.2)}
+  h1{font-size:30px;line-height:1.15;margin:4px 0 6px;letter-spacing:.01em;
+    background:linear-gradient(100deg,#fff 0,#ffd1ec 28%,#ffb86b 55%,#b8a1ff 82%,#8be9ff 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 10px 40px rgba(255,120,200,.25)}
+  .sub{font-size:13px;color:#cdbde6;line-height:1.7;margin:0 0 18px}
+
+  .hero{position:relative;display:block;text-decoration:none;border-radius:24px;padding:18px 18px 16px;margin-bottom:16px;overflow:hidden;
+    color:#fff;background:linear-gradient(120deg,#ff4f9a 0%,#c04dff 48%,#6f5cff 100%);
+    box-shadow:0 18px 46px rgba(190,70,255,.35),inset 0 1px 0 rgba(255,255,255,.35)}
+  .hero::after{content:"";position:absolute;right:-30px;top:-40px;width:170px;height:170px;border-radius:50%;
+    background:radial-gradient(circle at 40% 40%,rgba(255,255,255,.55),transparent 62%);filter:blur(2px)}
+  .hero .tagline{font-size:11px;font-weight:800;letter-spacing:.16em;opacity:.9}
+  .hero .ht{font-size:21px;font-weight:900;margin:6px 0 4px;letter-spacing:.01em}
+  .hero .hd{font-size:12.5px;opacity:.92;line-height:1.65;max-width:78%}
+  .hero .pill{display:inline-block;margin-top:12px;font-size:12px;font-weight:800;padding:8px 14px;border-radius:999px;background:rgba(22,8,40,.36);border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(6px)}
+  .hero:active{transform:scale(.99)}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .card{position:relative;display:flex;flex-direction:column;text-decoration:none;color:#fff;border-radius:22px;padding:14px 14px 13px;min-height:146px;overflow:hidden;
+    border:1px solid rgba(255,255,255,.22);box-shadow:0 14px 34px rgba(8,2,20,.45),inset 0 1px 0 rgba(255,255,255,.25);
+    background:linear-gradient(150deg,var(--a),var(--b));transition:transform .12s ease}
+  .card:active{transform:scale(.97)}
+  .card::before{content:"";position:absolute;inset:0;background:radial-gradient(420px 160px at 110% -10%,rgba(255,255,255,.38),transparent 60%);pointer-events:none}
+  .card .emo{font-size:30px;line-height:1;filter:drop-shadow(0 6px 14px rgba(0,0,0,.25));margin-bottom:auto}
+  .card h3{margin:12px 0 4px;font-size:16px;font-weight:900;letter-spacing:.02em}
+  .card p{margin:0;font-size:11.5px;line-height:1.6;color:rgba(255,255,255,.86)}
+  .card .meta{display:flex;align-items:center;justify-content:space-between;margin-top:10px;font-size:11px;font-weight:800;color:rgba(255,255,255,.9)}
+  .card .chip{background:rgba(14,4,30,.32);padding:4px 9px;border-radius:999px;border:1px solid rgba(255,255,255,.25)}
+  .card.dark{--a:#2c1a5e;--b:#120a2e;border-color:rgba(255,120,150,.35)}
+  .card.dark h3{color:#ffd3d3;text-shadow:0 0 18px rgba(255,60,90,.55)}
+  .card.dark .emo{filter:drop-shadow(0 0 16px rgba(255,70,100,.75))}
+
+  .c1{--a:#ff5fa2;--b:#ff9f68}       /* 2048 */
+  .c2{--a:#6a5cff;--b:#3fb7ff}       /* 俄罗斯方块 */
+  .c3{--a:#ffd23f;--b:#ff8a1f}       /* 吃豆人 */
+  .c4{--a:#ff6cc4;--b:#a86bff}       /* 糖果打砖块 */
+  .c5{--a:#d81b4a;--b:#3a0d2e}       /* 午夜十三号 */
+  .c6{--a:#ffd66b;--b:#ff7a59}       /* 贪吃蛇 */
+  .c7{--a:#3fe0c5;--b:#3f8bff}       /* 球球大作战 */
+  .c8{--a:#ff5c7a;--b:#7a3bff}       /* 炸弹堂 */
+  .c9{--a:#ffb84d;--b:#ff5f8f}       /* 今天吃什么 */
+  .c10{--a:#26d0a0;--b:#2b6fff}      /* 附近寻宝 */
+  .card.wide{grid-column:1/-1;min-height:118px;flex-direction:row;align-items:center;gap:14px}
+  .card.wide .emo{margin:0}
+  .card.wide .txt{display:flex;flex-direction:column;flex:1;min-width:0}
+  .card.wide .meta{margin-top:8px}
+
+  .foot{margin-top:18px;text-align:center;font-size:11.5px;color:#9b88bd;line-height:1.8}
+  .foot a{color:#ffc6e6;text-decoration:none;font-weight:800}
+  .foot .sep{opacity:.5;margin:0 6px}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="top">
+    <a class="back" href="/">← 人格测试</a>
+    <span class="badge">🎮 游戏厅 · 12 款</span>
+  </div>
+
+  <h1>今天来点<br>多巴胺小游戏</h1>
+  <p class="sub">不用下载，点开就玩。全部离线内嵌，已做手机竖屏与触屏操作。<br>玩累了，去玄学馆摇一卦，或者去圣诞树那边写个名字。</p>
+
+  <a class="hero" href="/xmas.html">
+    <div class="tagline">✦ 圣诞限定 · 3D 粒子树</div>
+    <div class="ht">你的专属圣诞树 🎄</div>
+    <div class="hd">输入名字，生成一棵会发光的粒子圣诞树，还能切换 6 种多巴胺配色。</div>
+    <span class="pill">去做一棵树 →</span>
+  </a>
+
+  <div class="grid">
+    <a class="card c6" href="/games/cat/">
+      <span class="emo">🐱</span>
+      <h3>猫猫翻牌</h3>
+      <p>4×4 记忆配对，翻出成对的猫猫和狗狗。</p>
+      <div class="meta"><span class="chip">记忆</span><span>🐾 8 对</span></div>
+    </a>
+
+    <a class="card c9" href="/games/cat_catch/">
+      <span class="emo">🐟</span>
+      <h3>接住小鱼干</h3>
+      <p>拖动小猫 30 秒，接鱼干躲浴缸。</p>
+      <div class="meta"><span class="chip">手速</span><span>⏱ 30 秒</span></div>
+    </a>
+
+    <a class="card c1" href="/games/snake/">
+      <span class="emo">🐍</span>
+      <h3>贪吃蛇</h3>
+      <p>滑动转向，吃糖果变长，越吃越快。</p>
+      <div class="meta"><span class="chip">经典</span><span>🍬 加速</span></div>
+    </a>
+
+    <a class="card c9" href="/games/eat/">
+      <span class="emo">🍽️</span>
+      <h3>今天吃什么</h3>
+      <p>转盘一转，选择困难症的救命稻草。</p>
+      <div class="meta"><span class="chip">纠结救星</span><span>🎯 自定义</span></div>
+    </a>
+
+    <a class="card c1" href="/games/2048/">
+      <span class="emo">🧩</span>
+      <h3>2048</h3>
+      <p>滑动合并数字，冲出一块 2048 的金砖。</p>
+      <div class="meta"><span class="chip">经典</span><span>♾️ 无限</span></div>
+    </a>
+
+    <a class="card c2" href="/games/tetris/">
+      <span class="emo">🟪</span>
+      <h3>俄罗斯方块</h3>
+      <p>七种方块、消行加速，手速型怀旧。</p>
+      <div class="meta"><span class="chip">手速</span><span>♾️ 无限</span></div>
+    </a>
+
+    <a class="card c3" href="/games/pacman/">
+      <span class="emo">🟡</span>
+      <h3>吃豆人</h3>
+      <p>吃光豆子、躲开小幽灵，偶尔反杀。</p>
+      <div class="meta"><span class="chip">街机</span><span>👻 4 只</span></div>
+    </a>
+
+    <a class="card c4" href="/games/breakout/">
+      <span class="emo">🍬</span>
+      <h3>糖果打砖块</h3>
+      <p>马卡龙配色的砖块，打碎会爆糖霜粒子。</p>
+      <div class="meta"><span class="chip">原创</span><span>🍭 20 块</span></div>
+    </a>
+
+    <a class="card c7" href="/games/agar/">
+      <span class="emo">🔵</span>
+      <h3>球球大作战</h3>
+      <p>按住拖动吃豆子长大，小心比你大的。</p>
+      <div class="meta"><span class="chip">吞噬</span><span>🤖 8 个对手</span></div>
+    </a>
+
+    <a class="card c8" href="/games/bomber/">
+      <span class="emo">💣</span>
+      <h3>炸弹堂</h3>
+      <p>无极摇杆走位，炸弹能推能踢，8 种道具 5 大关卡。</p>
+      <div class="meta"><span class="chip">街机</span><span>🔥 5 关循环</span></div>
+    </a>
+
+    <a class="card c10" href="/games/hunt/">
+      <span class="emo">🧭</span>
+      <h3>附近寻宝 · 定位雷达</h3>
+      <p>用真实定位在你身边藏 3 个宝箱，雷达指方向，走到 30 米内才能开。</p>
+      <div class="meta"><span class="chip">真实定位</span><span>📍 3 个宝箱/天</span></div>
+    </a>
+
+    <a class="card c5 dark" href="/games/horror/">
+      <span class="emo">🕯️</span>
+      <h3>午夜十三号 · 别回头</h3>
+      <p>黑暗走廊、三把钥匙，和一个怕光的“她”。如果听到心跳声……别回头。</p>
+      <div class="meta"><span class="chip">🔞 恐怖</span><span>😱 会吓人</span></div>
+    </a>
+
+    <a class="card wide" style="--a:#ff8fd0;--b:#ffd36b" href="/xmas.html">
+      <span class="emo">🎄</span>
+      <div class="txt">
+        <h3 style="margin-top:0">圣诞树工坊</h3>
+        <p>6 套配色、烟花、3D 粒子树、手写祝福。</p>
+        <div class="meta"><span class="chip">限定</span><span>✨ 6 种</span></div>
+      </div>
+    </a>
+
+    <a class="card wide" style="--a:#7b5cff;--b:#ff5fa2" href="/fortune.html">
+      <span class="emo">🔮</span>
+      <div class="txt">
+        <h3 style="margin-top:0">玄学馆 · 八字 / 紫微 / 周易 / 塔罗</h3>
+        <p>排盘、摇卦、解梦、姓名打分、星座配对、今天吃什么之外的人生大事。</p>
+        <div class="meta"><span class="chip">玄学</span><span>8 个页签</span></div>
+      </div>
+    </a>
+  </div>
+
+  <div class="foot">
+    点开即玩 · 无需联网加载外部资源
+    <br><a href="/">去做人格测试</a><span class="sep">·</span><a href="/fortune.html">玄学馆</a><span class="sep">·</span><a href="/xmas.html">圣诞树</a>
+  </div>
+</div>
+
+<script src="/vendor/ic.js"></script>
+</body>
+</html>

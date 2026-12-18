@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#160826">
+<title>今天吃什么 · 转盘</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+  body{
+    color:#fff7fb;font-family:system-ui,-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    background:#160826;
+    background-image:radial-gradient(120% 85% at 50% 0%,#2a0b45 0%,#160826 50%,#0e0620 100%);
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;
+  }
+  .app{position:relative;height:100vh;height:100dvh;max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:8px;
+    padding:calc(10px + env(safe-area-inset-top)) 12px calc(8px + env(safe-area-inset-bottom))}
+  .top{display:flex;align-items:center;gap:6px;min-height:34px}
+  .back{display:inline-flex;align-items:center;gap:4px;text-decoration:none;color:#f3e9ff;font-size:12px;font-weight:800;line-height:1;
+    padding:9px 12px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(8px);white-space:nowrap}
+  .back:active{transform:scale(.96)}
+  .title{flex:1;text-align:center;font-size:17px;font-weight:900;letter-spacing:1px;white-space:nowrap;
+    background:linear-gradient(100deg,#fff 0,#ffd1ec 30%,#f5d182 60%,#8be9ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .spacer{width:86px}
+  .sub{text-align:center;font-size:12px;color:#cdb8e6;font-weight:600;margin-top:-4px}
+
+  .wheelBox{position:relative;flex:none;display:flex;align-items:center;justify-content:center;margin-top:2px}
+  .pointer{position:absolute;top:-2px;left:50%;transform:translateX(-50%);width:0;height:0;z-index:3;
+    border-left:11px solid transparent;border-right:11px solid transparent;border-top:18px solid #f5d182;
+    filter:drop-shadow(0 3px 6px rgba(0,0,0,.5))}
+  canvas#wheel{display:block;border-radius:50%;touch-action:none;
+    box-shadow:0 0 0 6px rgba(255,255,255,.08),0 0 0 8px rgba(245,209,130,.35),0 18px 44px rgba(0,0,0,.55)}
+  .hub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;border:0;cursor:pointer;
+    font-family:inherit;font-size:18px;font-weight:900;color:#2a0b45;z-index:2;
+    background:radial-gradient(circle at 35% 30%,#fff7e0,#f5d182 45%,#ffb86b 100%);
+    box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 -3px 6px rgba(180,110,40,.35)}
+  .hub:active{transform:translate(-50%,-50%) scale(.94)}
+
+  .result{flex:none;min-height:54px;display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 12px;border-radius:18px;
+    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);text-align:center}
+  .result .rLabel{font-size:12px;color:#cdb8e6;font-weight:700}
+  .result .rLabel b{color:#f5d182}
+  .result .rName{font-size:20px;font-weight:900;
+    background:linear-gradient(100deg,#f5d182,#ff8fc7 60%,#8be9ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .result .rName.placeholder{background:none;color:#7c6899;font-size:14px}
+  .result .again{border:0;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;padding:8px 12px;border-radius:999px;color:#2a0b45;
+    background:linear-gradient(135deg,#f5d182,#ffb86b);white-space:nowrap}
+  .result .again:active{transform:scale(.96)}
+
+  .controls{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;border-radius:18px;padding:8px;
+    background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09)}
+  .row{display:flex;gap:6px;flex:none}
+  .row input{flex:1;min-width:0;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(20,9,38,.7);color:#fff7fb;
+    font-family:inherit;font-size:14px;padding:9px 14px;outline:none}
+  .row input::placeholder{color:#8d79ac}
+  .row input:focus{border-color:rgba(245,209,130,.65)}
+  .row button{border:0;cursor:pointer;font-family:inherit;font-size:13px;font-weight:900;padding:9px 16px;border-radius:999px;color:#2a0b45;
+    background:linear-gradient(135deg,#f5d182,#ffb86b);white-space:nowrap}
+  .row button:active{transform:scale(.96)}
+  .presets{display:flex;gap:6px;flex:none;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+  .presets::-webkit-scrollbar{display:none}
+  .preset{flex:none;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#f3e9ff;font-family:inherit;font-size:12px;
+    font-weight:800;padding:6px 11px;border-radius:999px;cursor:pointer}
+  .preset:active{transform:scale(.95)}
+  .chips{flex:1;min-height:0;overflow-y:auto;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;padding:2px 0 4px;touch-action:pan-y}
+  .chip{display:inline-flex;align-items:center;gap:5px;padding:6px 7px 6px 11px;border-radius:999px;font-size:13px;font-weight:800;color:#fff7fb;
+    background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14)}
+  .chip i{width:18px;height:18px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-style:normal;
+    font-size:12px;font-weight:900;line-height:1;color:#2a0b45;background:rgba(255,255,255,.7);cursor:pointer}
+  .chip i:active{background:#ff8fc7}
+
+  .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,14px);opacity:0;pointer-events:none;
+    padding:9px 16px;border-radius:999px;font-size:13px;font-weight:800;color:#2a0b45;background:linear-gradient(135deg,#f5d182,#ffd1ec);
+    box-shadow:0 8px 22px rgba(0,0,0,.45);transition:opacity .2s,transform .2s;z-index:20;max-width:86vw;text-align:center}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <a class="back" href="/games.html">← 游戏厅</a>
+    <div class="title">今天吃什么</div>
+    <div class="spacer"></div>
+  </div>
+  <div class="sub">转盘一转，选择困难症的救命稻草</div>
+
+  <div class="wheelBox" id="wheelBox">
+    <div class="pointer"></div>
+    <canvas id="wheel"></canvas>
+    <button type="button" class="hub" id="hub">转</button>
+  </div>
+
+  <div class="result" id="result">
+    <span class="rName placeholder" id="rName">还没转，先点一下「转」</span>
+  </div>
+
+  <div class="controls">
+    <div class="row">
+      <input id="inp" type="text" maxlength="12" placeholder="想吃的？写下来加进转盘" autocomplete="off">
+      <button type="button" id="addBtn">添加</button>
+    </div>
+    <div class="presets" id="presets"></div>
+    <div class="chips" id="chips"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+  var LIST_KEY = 'arcade_eat_list';
+  var LAST_KEY = 'arcade_eat_last';
+  var DEFAULT_LIST = ['火锅', '烧烤', '麻辣烫', '黄焖鸡', '螺蛳粉', '日料', '汉堡', '轻食沙拉'];
+  var PRESETS = {
+    '中式': ['火锅', '烧烤', '麻辣烫', '黄焖鸡', '螺蛳粉', '酸菜鱼', '小炒肉', '盖浇饭', '饺子', '兰州拉面'],
+    '西式': ['汉堡', '披萨', '意面', '牛排', '炸鸡', '三明治', '焗饭', '沙拉', '烤鸡'],
+    '外卖': ['黄焖鸡', '麻辣烫', '炸鸡奶茶', '盖浇饭', '煲仔饭', '轻食', '便当', '炒饭'],
+    '自己做': ['番茄炒蛋', '蛋炒饭', '番茄牛腩', '清汤面', '煎饺', '白菜豆腐', '可乐鸡翅', '疙瘩汤'],
+    '甜品': ['奶茶', '蛋糕', '冰淇淋', '双皮奶', '杨枝甘露', '芋圆', '蛋挞', '布丁'],
+    '饮料': ['冰美式', '生椰拿铁', '珍珠奶茶', '柠檬茶', '气泡水', '热可可', '酸梅汤', '椰汁']
+  };
+  var COLORS = ['#ff6fb5', '#ffb86b', '#8b6bff', '#3fd3e6', '#5ee08b', '#ff6b6b', '#ffd84d', '#b47bff', '#ff9f68', '#3fb7ff', '#ff5fa2', '#7be0c3'];
+
+  var wheel = document.getElementById('wheel');
+  var ctx = wheel.getContext('2d');
+  var hub = document.getElementById('hub');
+  var rName = document.getElementById('rName');
+  var inp = document.getElementById('inp');
+  var addBtn = document.getElementById('addBtn');
+  var presetsEl = document.getElementById('presets');
+  var chipsEl = document.getElementById('chips');
+  var toastEl = document.getElementById('toast');
+
+  var list = loadList();
+  var result = null;
+  var spinning = false;
+  var rot = 0;           // 当前弧度
+  var R = 150, DPR = Math.min(window.devicePixelRatio || 1, 3);
+  var anim = null;
+  var toastTimer = null;
+
+  function loadList(){
+    try {
+      var raw = localStorage.getItem(LIST_KEY);
+      if (raw) {
+        var a = JSON.parse(raw);
+        if (Array.isArray(a) && a.length >= 2) return a.map(String).filter(Boolean).slice(0, 12);
+      }
+    } catch (e) {}
+    return DEFAULT_LIST.slice();
+  }
+  function saveList(){ try { localStorage.setItem(LIST_KEY, JSON.stringify(list)); } catch (e) {} }
+  function loadLast(){ try { return localStorage.getItem(LAST_KEY) || ''; } catch (e) { return ''; } }
+  function saveLast(v){ try { localStorage.setItem(LAST_KEY, v); } catch (e) {} }
+
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove('on'); }, 1600);
+  }
+
+  /* ---------- 尺寸 & 画盘 ---------- */
+  function fit(){
+    var box = document.getElementById('wheelBox');
+    var app = document.querySelector('.app');
+    var availW = (app.clientWidth - 24) - 28;
+    var availH = window.innerHeight - 360;     // 顶部 + HUD + 结果 + 控制区预留
+    R = Math.max(118, Math.floor(Math.min(availW, availH, 168) / 2));
+    var side = R * 2;
+    wheel.style.width = side + 'px';
+    wheel.style.height = side + 'px';
+    wheel.width = Math.round(side * DPR);
+    wheel.height = Math.round(side * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    draw();
+  }
+  window.addEventListener('resize', fit);
+  window.addEventListener('orientationchange', function(){ setTimeout(fit, 200); });
+
+  function draw(){
+    var S = R * 2, cx = R, cy = R, n = list.length;
+    ctx.clearRect(0, 0, S, S);
+    var slice = Math.PI * 2 / n;
+    for (var i = 0; i < n; i++) {
+      var a0 = rot + i * slice, a1 = a0 + slice;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, R - 2, a0, a1);
+      ctx.closePath();
+      var col = COLORS[i % COLORS.length];
+      ctx.fillStyle = col;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(22,8,38,.55)'; ctx.lineWidth = 2; ctx.stroke();
+      // 文字沿扇区中线
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(a0 + slice / 2);
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      var fs = n > 10 ? 11 : n > 8 ? 12 : 14;
+      ctx.font = '800 ' + fs + 'px system-ui,-apple-system,"PingFang SC","Hiragino Sans GB",sans-serif';
+      var label = list[i].length > 4 ? list[i].slice(0, 4) + '…' : list[i];
+      ctx.fillStyle = 'rgba(22,8,38,.88)';
+      ctx.fillText(label, R - 14, 0);
+      ctx.restore();
+    }
+    // 内圈
+    ctx.beginPath(); ctx.arc(cx, cy, 34, 0, Math.PI * 2); ctx.fillStyle = 'rgba(22,8,38,.35)'; ctx.fill();
+    // 外圈高光
+    ctx.beginPath(); ctx.arc(cx, cy, R - 2, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; ctx.stroke();
+  }
+
+  /* ---------- 转盘 ---------- */
+  // 指针在顶部（-90°）。第 i 个扇区中心角 = rot + (i+0.5)*slice。要让它停止时落在指针处：
+  // rot_final + (i+0.5)*slice ≡ -Math.PI/2 (mod 2π)
+  function spin(){
+    if (spinning) return false;
+    if (list.length < 2) { toast('至少留 2 个选项'); return false; }
+    spinning = true;
+    hub.textContent = '…';
+    hub.disabled = true;
+    var n = list.length, slice = Math.PI * 2 / n;
+    var idx = Math.floor(Math.random() * n);
+    var need = -Math.PI / 2 - (idx + 0.5) * slice;
+    // 找 >= rot 的最小 need + k*2π 再额外转 5 圈
+    var m = 2 * Math.PI;
+    var finalRot = need + Math.ceil((rot + 5 * m - need) / m) * m;
+    var from = rot, delta = finalRot - from;
+    var dur = 3200, t0 = performance.now();
+    function ease(t){ return 1 - Math.pow(1 - t, 3); }
+    function frame(ts){
+      var t = Math.min(1, (ts - t0) / dur);
+      rot = from + delta * ease(t);
+      draw();
+      if (t < 1) { anim = requestAnimationFrame(frame); return; }
+      rot = finalRot % (Math.PI * 2);
+      spinning = false;
+      hub.textContent = '转';
+      hub.disabled = false;
+      result = { item: list[idx], index: idx, ts: Date.now() };
+      saveLast(result.item);
+      showResult(result.item);
+    }
+    anim = requestAnimationFrame(frame);
+    return true;
+  }
+  function stop(){
+    if (!spinning) return false;
+    if (anim) cancelAnimationFrame(anim); anim = null;
+    spinning = false;
+    hub.textContent = '转'; hub.disabled = false;
+    // 停在当前指针下最接近的扇区并给出结果
+    var n = list.length, slice = Math.PI * 2 / n;
+    var norm = ((-rot) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+    var idx = Math.floor(((norm - Math.PI / 2 + Math.PI * 2) % (Math.PI * 2)) / slice) % n;
+    result = { item: list[idx], index: idx, ts: Date.now(), stopped: true };
+    saveLast(result.item);
+    showResult(result.item, true);
+    return true;
+  }
+
+  function showResult(item, stopped){
+    var parent = document.getElementById('result');
+    rName.className = 'rName';
+    rName.textContent = item;
+    var lab = parent.querySelector('.rLabel');
+    if (!lab) {
+      lab = document.createElement('span'); lab.className = 'rLabel';
+      parent.insertBefore(lab, parent.firstChild);
+    }
+    lab.innerHTML = stopped ? '指针停在了：' : '今天就吃：';
+    var again = document.getElementById('againBtn');
+    if (!again) {
+      again = document.createElement('button');
+      again.type = 'button'; again.id = 'againBtn'; again.className = 'again'; again.textContent = '不服，再转一次';
+      document.getElementById('result').appendChild(again);
+      again.addEventListener('click', function(e){ e.stopPropagation(); spin(); });
+    }
+    again.style.display = stopped ? 'none' : 'inline-block';
+  }
+
+  /* ---------- 清单管理 ---------- */
+  function renderChips(){
+    chipsEl.innerHTML = '';
+    list.forEach(function(item, i){
+      var c = document.createElement('span');
+      c.className = 'chip';
+      var t = document.createElement('span'); t.textContent = item;
+      var x = document.createElement('i'); x.textContent = '×'; x.setAttribute('data-i', String(i)); x.setAttribute('role', 'button');
+      c.appendChild(t); c.appendChild(x);
+      chipsEl.appendChild(c);
+    });
+  }
+  function renderPresets(){
+    presetsEl.innerHTML = '';
+    Object.keys(PRESETS).forEach(function(name){
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'preset'; b.textContent = name;
+      b.addEventListener('click', function(){ preset(name); });
+      presetsEl.appendChild(b);
+    });
+  }
+  function add(x){
+    x = String(x == null ? '' : x).trim();
+    if (!x) { toast('先写点什么'); return false; }
+    if (x.length > 12) x = x.slice(0, 12);
+    if (list.indexOf(x) >= 0) { toast('已经有「' + x + '」了'); return false; }
+    if (list.length >= 12) { toast('最多 12 个，先删几个'); return false; }
+    list.push(x); saveList(); renderChips(); draw();
+    return true;
+  }
+  function remove(i){
+    i = +i;
+    if (i < 0 || i >= list.length) return false;
+    if (list.length <= 2) { toast('至少留 2 个选项'); return false; }
+    var name = list.splice(i, 1)[0];
+    saveList(); renderChips(); draw();
+    toast('删掉了「' + name + '」');
+    return true;
+  }
+  function preset(name){
+    var p = PRESETS[name];
+    if (!p) return false;
+    list = p.slice(0, 12);
+    saveList(); renderChips(); draw();
+    toast('换成「' + name + '」了');
+    return true;
+  }
+
+  /* ---------- 事件 ---------- */
+  hub.addEventListener('click', function(e){ e.stopPropagation(); spin(); });
+  wheel.addEventListener('click', function(e){ e.stopPropagation(); spin(); });
+  addBtn.addEventListener('click', function(){ if (add(inp.value)) inp.value = ''; });
+  inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); if (add(inp.value)) inp.value = ''; } });
+  chipsEl.addEventListener('click', function(e){
+    var t = e.target;
+    if (t && t.tagName === 'I' && t.hasAttribute('data-i')) remove(t.getAttribute('data-i'));
+  });
+
+  /* ---------- 调试接口 ---------- */
+  window.__eat = {
+    list: function(){ return list.slice(); },
+    add: add, remove: remove, preset: preset,
+    spin: spin, stop: stop,
+    spinning: function(){ return spinning; },
+    result: function(){ return result ? { item: result.item, index: result.index } : null; },
+    rot: function(){ return rot; }
+  };
+
+  /* ---------- 启动 ---------- */
+  renderPresets();
+  renderChips();
+  fit();
+  var last = loadLast();
+  if (last) {
+    // 上次结果保留在结果区（弱提示），但不冒充本次结果
+    var lab0 = document.createElement('span'); lab0.className = 'rLabel';
+    lab0.innerHTML = '上次吃的：';
+    var res0 = document.getElementById('result');
+    res0.insertBefore(lab0, res0.firstChild);
+    rName.textContent = last;
+  }
+  draw();
+})();
+</script>
+</body>
+</html>

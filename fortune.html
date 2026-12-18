@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>玄学馆 · 八字 紫微 星座 塔罗 解梦 姓名</title>
+<style>
+  :root {
+    --ink: #0e0a1a;
+    --ink2: #17102b;
+    --card: linear-gradient(160deg, #241a44 0%, #1a1230 100%);
+    --line: rgba(214, 186, 255, .16);
+    --gold: #e8c37a;
+    --gold2: #f7e3b0;
+    --txt: #ece6ff;
+    --dim: #a196c0;
+    --acc: #b58cff;
+    --pink: #ff8fc7;
+    --ok: #6ee7b7;
+    --bad: #fb7185;
+    --warn: #fbbf24;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background:
+      radial-gradient(900px 520px at 12% -6%, rgba(181, 140, 255, .2), transparent 60%),
+      radial-gradient(700px 460px at 96% 8%, rgba(255, 143, 199, .12), transparent 62%),
+      var(--ink);
+    color: var(--txt);
+    font-family: -apple-system, "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+    min-height: 100vh;
+    padding-bottom: 48px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .fx-app { max-width: 520px; margin: 0 auto; padding: 0 14px; }
+  .fx-top {
+    display: flex; align-items: center; gap: 10px;
+    padding: 18px 2px 10px;
+  }
+  .fx-back {
+    color: var(--dim); text-decoration: none; font-size: 14px;
+    border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px;
+    background: rgba(255,255,255,.03);
+  }
+  .fx-brand { display: flex; align-items: center; gap: 8px; flex: 1; }
+  .fx-brand h1 {
+    margin: 0; font-size: 21px; letter-spacing: 3px; font-weight: 700;
+    font-family: "Songti SC", "Noto Serif SC", serif;
+    background: linear-gradient(100deg, var(--gold2), var(--gold));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .seal {
+    width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center;
+    background: linear-gradient(145deg, #8b1f3a, #5c1024);
+    border: 1px solid rgba(255, 220, 180, .45);
+    color: #ffe7c2; font-family: "Songti SC", serif; font-size: 16px; font-weight: 700;
+    box-shadow: 0 4px 14px rgba(139, 31, 58, .5);
+  }
+  .fx-today { font-size: 11px; color: var(--dim); text-align: right; line-height: 1.35; }
+
+  .fx-tabs {
+    display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 12px;
+    scrollbar-width: none;
+  }
+  .fx-tabs::-webkit-scrollbar { display: none; }
+  .fx-tabs button {
+    flex: 0 0 auto; border: 1px solid var(--line); background: rgba(255,255,255,.035);
+    color: var(--dim); border-radius: 999px; padding: 7px 15px; font-size: 13.5px;
+    font-weight: 600; letter-spacing: 1px; cursor: pointer; transition: .2s;
+  }
+  .fx-tabs button.on {
+    color: #1a1206; background: linear-gradient(120deg, var(--gold2), var(--gold));
+    border-color: transparent; box-shadow: 0 6px 18px rgba(232, 195, 122, .28);
+  }
+  .fx-pane { display: none; }
+  .fx-pane.on { display: block; animation: fadeUp .28s ease both; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .fx-hide { display: none !important; }
+
+  .fx-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+    padding: 14px; margin-bottom: 12px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.04);
+  }
+  .fx-row2 { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; background: rgba(0,0,0,.2); }
+  .seg button {
+    border: 0; background: transparent; color: var(--dim); padding: 5px 12px; font-size: 12.5px;
+    border-radius: 999px; cursor: pointer; font-weight: 600;
+  }
+  .seg button.on { background: rgba(232, 195, 122, .92); color: #221604; }
+  .fx-field { margin-bottom: 10px; }
+  input[type=date], input[type=text], input[type=number], select {
+    width: 100%; background: rgba(0,0,0,.32); color: var(--txt);
+    border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 15px;
+    outline: none; font-family: inherit;
+  }
+  input:focus, select:focus { border-color: rgba(232,195,122,.55); }
+  select option { background: #1a1230; color: var(--txt); }
+  .fx-lunar-row { display: flex; gap: 6px; align-items: center; }
+  .fx-leap { font-size: 12px; color: var(--dim); display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .fx-btn {
+    width: 100%; border: 0; border-radius: 13px; padding: 12px; font-size: 15px; font-weight: 700;
+    letter-spacing: 2px; cursor: pointer;
+    background: linear-gradient(120deg, var(--gold2), var(--gold)); color: #221604;
+    box-shadow: 0 8px 22px rgba(232, 195, 122, .25);
+  }
+  .fx-btn:active { transform: translateY(1px); }
+  .fx-btn.ghost { background: rgba(255,255,255,.05); color: var(--txt); border: 1px solid var(--line); box-shadow: none; font-weight: 600; }
+
+  .fx-sec { margin: 18px 4px 8px; font-size: 13px; color: var(--gold); letter-spacing: 2px; font-weight: 700; }
+  .fx-sec::before { content: "◆ "; opacity: .6; }
+
+  /* ---------- 八字命盘 ---------- */
+  .fx-meta { font-size: 12px; color: var(--dim); line-height: 1.7; margin-bottom: 10px; }
+  .pillars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .pillar {
+    background: rgba(10, 7, 22, .55); border: 1px solid var(--line); border-radius: 14px;
+    padding: 9px 4px 10px; text-align: center; position: relative;
+  }
+  .pillar .pl { font-size: 10.5px; color: var(--dim); letter-spacing: 1px; }
+  .pillar .gz {
+    font-family: "Songti SC", "Noto Serif SC", serif; font-size: 30px; font-weight: 800;
+    line-height: 1.18; display: flex; flex-direction: column; align-items: center; margin: 3px 0 2px;
+  }
+  .pillar .gz .g { color: var(--gold2); }
+  .pillar .gz .z { color: #cbb4ff; }
+  .pillar .ss { font-size: 11px; color: var(--pink); }
+  .pillar .hide { font-size: 10.5px; color: var(--dim); line-height: 1.5; margin-top: 3px; }
+  .pillar .ny { font-size: 10px; color: #8fd3ff; margin-top: 4px; }
+  .pillar.is-day { border-color: rgba(232,195,122,.55); box-shadow: 0 0 0 1px rgba(232,195,122,.18) inset; }
+  .pillar.is-day::after {
+    content: "日主"; position: absolute; top: -8px; left: 50%; transform: translateX(-50%);
+    font-size: 9px; background: var(--gold); color: #221604; padding: 1px 6px; border-radius: 99px;
+  }
+
+  .wx-bars { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+  .wx-row { display: grid; grid-template-columns: 22px 1fr 44px; align-items: center; gap: 8px; font-size: 12px; }
+  .wx-row .nm { font-family: "Songti SC", serif; font-weight: 700; font-size: 14px; }
+  .wx-row .nm.木 { color: #6ee7a8; } .wx-row .nm.火 { color: #ff7b7b; } .wx-row .nm.土 { color: #e8c37a; }
+  .wx-row .nm.金 { color: #e6e6f0; } .wx-row .nm.水 { color: #7dc4ff; }
+  .wx-row .bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.07); overflow: hidden; }
+  .wx-row .bar i { display: block; height: 100%; border-radius: 99px; width: 0; transition: width .6s; }
+  .wx-row.木 .bar i { background: #4ac987; } .wx-row.火 .bar i { background: #ff6b6b; } .wx-row.土 .bar i { background: #e8c37a; }
+  .wx-row.金 .bar i { background: #d7d7e8; } .wx-row.水 .bar i { background: #5fb3ff; }
+  .wx-row .v { text-align: right; color: var(--dim); font-variant-numeric: tabular-nums; }
+
+  .kv-line { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .kv-line .tx { flex: 1; min-width: 0; }
+  .tag {
+    font-size: 11.5px; padding: 3px 9px; border-radius: 999px;
+    background: rgba(181,140,255,.13); border: 1px solid rgba(181,140,255,.28); color: #d9c9ff;
+  }
+  .tag.gold { background: rgba(232,195,122,.12); border-color: rgba(232,195,122,.35); color: var(--gold2); }
+  .tag.ok { background: rgba(110,231,183,.1); border-color: rgba(110,231,183,.3); color: var(--ok); }
+  .tag.bad { background: rgba(251,113,133,.1); border-color: rgba(251,113,133,.3); color: #fda4af; }
+
+  .rd { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 13px 14px; margin-bottom: 10px; }
+  .rd h3 { margin: 0 0 6px; font-size: 14.5px; color: var(--gold2); letter-spacing: 1px; font-family: "Songti SC", serif; }
+  .rd h3 small { color: var(--dim); font-weight: 400; font-size: 11px; margin-left: 6px; letter-spacing: 0; }
+  .rd p { margin: 0 0 6px; font-size: 13.5px; line-height: 1.78; color: #dcd4f2; }
+  .rd p:last-child { margin-bottom: 0; }
+  .rd b { color: var(--gold2); font-weight: 600; }
+  .rd .hl { color: var(--pink); }
+
+  /* ---------- 紫微 ---------- */
+  .zw-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, minmax(74px, auto));
+    gap: 4px; font-size: 10.5px;
+  }
+  .zw-cell {
+    background: rgba(10, 7, 22, .62); border: 1px solid var(--line); border-radius: 9px;
+    padding: 5px 4px; position: relative; min-height: 74px; line-height: 1.45;
+  }
+  .zw-cell .br { position: absolute; right: 4px; top: 2px; font-size: 11px; color: var(--dim); font-family: "Songti SC", serif; }
+  .zw-cell .gname { position: absolute; left: 4px; bottom: 3px; font-size: 10.5px; color: var(--dim); }
+  .zw-cell .ms { display: flex; flex-wrap: wrap; gap: 2px; margin-right: 12px; }
+  .zw-cell .ms span { font-weight: 700; color: var(--gold2); }
+  .zw-cell .ms span.bs { color: #c8b3ff; }
+  .zw-cell .ms span em { font-style: normal; font-size: 9px; color: var(--pink); margin-left: 1px; }
+  .zw-cell .ss { color: #9c90bd; margin-right: 10px; font-size: 9.5px; }
+  .zw-cell.soul { border-color: rgba(232,195,122,.65); box-shadow: 0 0 0 1px rgba(232,195,122,.25) inset; }
+  .zw-cell.body::after { content: "身"; position: absolute; left: 4px; top: 2px; font-size: 9px; color: var(--pink); }
+  .zw-center {
+    grid-column: 2 / 4; grid-row: 2 / 4; border: 1px solid var(--line); border-radius: 10px;
+    background: rgba(181,140,255,.07); padding: 7px; font-size: 11px; line-height: 1.7; color: #d6cbf0;
+  }
+  .zw-center b { color: var(--gold2); }
+  @media (max-width: 380px) { .zw-cell { min-height: 66px; font-size: 10px; } .zw-cell .ms span em { display: none; } }
+
+  /* ---------- 星座 ---------- */
+  .sign-pick { display: flex; gap: 8px; align-items: center; }
+  .sign-pick select { flex: 1; }
+  .score-box { display: flex; align-items: center; gap: 16px; }
+  .ring {
+    width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; flex: 0 0 auto;
+    background: conic-gradient(var(--gold) calc(var(--p, 70) * 1%), rgba(255,255,255,.08) 0);
+    position: relative;
+  }
+  .ring::after {
+    content: ""; position: absolute; inset: 7px; border-radius: 50%; background: #1a1230;
+  }
+  .ring b { position: relative; z-index: 1; font-size: 26px; color: var(--gold2); font-family: "Songti SC", serif; }
+  .ring b small { font-size: 11px; color: var(--dim); font-weight: 400; }
+  .matrix { display: grid; grid-template-columns: 26px repeat(12, 1fr); gap: 2px; font-size: 9.5px; margin-top: 4px; }
+  .matrix .hd { color: var(--dim); display: grid; place-items: center; height: 22px; }
+  .matrix .cell {
+    height: 22px; display: grid; place-items: center; border-radius: 4px; font-variant-numeric: tabular-nums;
+    background: rgba(255,255,255,.05); color: #cfc5e8; cursor: pointer;
+  }
+  .matrix .cell.hi { color: #1a1206; font-weight: 700; }
+  .matrix .scroll { overflow-x: auto; }
+
+  /* ---------- 塔罗 ---------- */
+  .tarot-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .tarot-actions button {
+    flex: 1 1 auto; border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--txt);
+    border-radius: 12px; padding: 9px 10px; font-size: 12.5px; cursor: pointer; font-weight: 600;
+  }
+  .tarot-actions button.on { border-color: rgba(232,195,122,.7); background: rgba(232,195,122,.14); color: var(--gold2); }
+  .tc-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 12px 0 4px; }
+  .tc { width: 88px; text-align: center; }
+  .tc .face {
+    height: 138px; border-radius: 10px; border: 1px solid rgba(232,195,122,.45);
+    background: linear-gradient(160deg, #2c2154, #150f2b);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 6px; gap: 4px; position: relative; overflow: hidden; animation: deal .45s ease both;
+    box-shadow: 0 8px 20px rgba(0,0,0,.4);
+  }
+  .tc .face.rev { transform: rotate(180deg); }
+  .tc .face .rn { font-family: "Songti SC", serif; font-size: 11px; color: var(--gold); letter-spacing: 1px; }
+  .tc .face .nm { font-family: "Songti SC", serif; font-size: 15px; font-weight: 800; color: var(--gold2); line-height: 1.25; }
+  .tc .face .ic { font-size: 26px; }
+  .tc .face .pos { position: absolute; bottom: 3px; font-size: 9.5px; color: var(--dim); }
+  .tc .face.back { background: repeating-linear-gradient(45deg, #2a1d52 0 6px, #1c1438 6px 12px); }
+  .tc .face.back::after { content: "✧"; font-size: 30px; color: rgba(232,195,122,.55); }
+  .tc .lb { font-size: 11px; color: var(--dim); margin-top: 5px; }
+  @keyframes deal { from { opacity: 0; transform: translateY(16px) rotateY(70deg); } to { opacity: 1; transform: none; } }
+  .tc .face.rev.anim { animation: none; }
+  .tarot-list { margin-top: 10px; }
+  .tcard { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 11px 13px; margin-bottom: 9px; }
+  .tcard .t1 { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+  .tcard .t1 b { font-size: 15px; color: var(--gold2); font-family: "Songti SC", serif; }
+  .tcard .t1 span { font-size: 11px; color: var(--dim); }
+  .tcard .kw { display: flex; gap: 4px; flex-wrap: wrap; margin: 4px 0 6px; }
+  .tcard .kw i { font-style: normal; font-size: 11px; padding: 2px 7px; border-radius: 99px; background: rgba(181,140,255,.14); color: #d5c4ff; }
+  .tcard p { margin: 0; font-size: 13px; line-height: 1.7; color: #d8d0ef; }
+  .tcard .core { color: var(--pink); }
+
+  /* ---------- 解梦 ---------- */
+  .dream-search { display: flex; gap: 8px; }
+  .dream-search input { flex: 1; }
+  .dream-search button { border: 0; border-radius: 12px; padding: 0 16px; background: linear-gradient(120deg, var(--gold2), var(--gold)); color: #221604; font-weight: 700; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+  .chip { border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--dim); border-radius: 99px; padding: 4px 11px; font-size: 12px; cursor: pointer; }
+  .chip.on { border-color: rgba(232,195,122,.6); color: var(--gold2); background: rgba(232,195,122,.1); }
+  .dream-item { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 11px 13px; margin-bottom: 8px; }
+  .dream-item .dn { font-weight: 700; color: var(--gold2); font-family: "Songti SC", serif; font-size: 15px; margin-bottom: 4px; }
+  .dream-item .dn small { color: var(--dim); font-weight: 400; font-size: 11px; margin-left: 6px; }
+  .dream-item p { margin: 0; font-size: 13px; line-height: 1.72; color: #d8d0ef; }
+  .dream-item mark { background: rgba(232,195,122,.28); color: var(--gold2); border-radius: 3px; padding: 0 1px; }
+
+  /* ---------- 姓名 ---------- */
+  .nm-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 8px 0; }
+  .nm-cell { background: rgba(10,7,22,.55); border: 1px solid var(--line); border-radius: 11px; padding: 7px 2px; text-align: center; }
+  .nm-cell .k { font-size: 10.5px; color: var(--dim); }
+  .nm-cell .v { font-size: 23px; font-family: "Songti SC", serif; font-weight: 800; color: var(--gold2); line-height: 1.2; }
+  .nm-cell .s { font-size: 10px; }
+  .nm-cell .s.good { color: var(--ok); } .nm-cell .s.half { color: var(--warn); } .nm-cell .s.bad { color: var(--bad); }
+  .nm-cell .m { font-size: 10px; color: var(--dim); line-height: 1.35; }
+  .nm-cell.main { border-color: rgba(232,195,122,.55); }
+
+  /* ---------- 农历 ---------- */
+  .lunar-card { display: flex; gap: 14px; align-items: center; }
+  .lunar-day {
+    width: 66px; height: 66px; border-radius: 16px; display: grid; place-items: center; flex: 0 0 auto;
+    background: linear-gradient(145deg, #3a1f4f, #1d1233); border: 1px solid rgba(232,195,122,.35);
+    font-family: "Songti SC", serif; font-size: 27px; font-weight: 800; color: var(--gold2);
+  }
+  .lunar-card .lc-r { flex: 1; font-size: 12.5px; line-height: 1.75; color: #d8d0ef; }
+  .yi-ji { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .yj { border-radius: 12px; padding: 9px 11px; font-size: 12px; line-height: 1.65; }
+  .yj.yi { background: rgba(110,231,183,.08); border: 1px solid rgba(110,231,183,.25); }
+  .yj.ji { background: rgba(251,113,133,.08); border: 1px solid rgba(251,113,133,.25); }
+  .yj b { display: block; font-size: 11px; letter-spacing: 2px; margin-bottom: 2px; }
+  .yj.yi b { color: var(--ok); } .yj.ji b { color: var(--bad); }
+
+  /* ---------- 周易 ---------- */
+  .yj-lines { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
+  .yj-row { display: flex; align-items: center; gap: 8px; height: 20px; }
+  .yj-row .lb { width: 40px; font-size: 11px; color: var(--dim); flex: 0 0 auto; }
+  .yj-row .bar { flex: 1; display: flex; gap: 12px; }
+  .yj-row .bar i { flex: 1; height: 9px; border-radius: 3px; background: linear-gradient(90deg, #e8c37a, #f7e3b0); }
+  .yj-row .mk { width: 34px; font-size: 11px; color: var(--pink); flex: 0 0 auto; }
+  .yj-row.mov .bar i { background: linear-gradient(90deg, #ff8fc7, #ffc3e0); }
+  .yj-row .bar.yin i { flex: 1; }
+  .yj-hex { text-align: center; font-family: "Songti SC", serif; font-size: 38px; letter-spacing: 6px; color: var(--gold2); margin: 2px 0 4px; }
+  .tc .face.rev { border-color: rgba(255, 143, 199, .55); }
+
+  .fx-empty { text-align: center; color: var(--dim); font-size: 13px; padding: 26px 0; line-height: 1.8; }
+  #fxToast {
+    position: fixed; left: 50%; bottom: 32px; transform: translateX(-50%) translateY(20px);
+    background: rgba(30, 20, 50, .96); border: 1px solid var(--line); color: var(--txt);
+    padding: 9px 16px; border-radius: 99px; font-size: 13px; opacity: 0; pointer-events: none;
+    transition: .25s; z-index: 90;
+  }
+  #fxToast.on { opacity: 1; transform: translateX(-50%); }
+</style>
+</head>
+<body>
+<div class="fx-app">
+  <header class="fx-top">
+    <a class="fx-back" href="/index.html">‹ 返回</a>
+    <div class="fx-brand"><span class="seal">玄</span><h1>玄学馆</h1></div>
+    <span class="fx-today" id="fxToday"></span>
+  </header>
+  <nav class="fx-tabs" id="fxTabs">
+    <button type="button" data-tab="bazi" class="on">八字</button>
+    <button type="button" data-tab="ziwei">紫微</button>
+    <button type="button" data-tab="sign">星座</button>
+    <button type="button" data-tab="tarot">塔罗</button>
+    <button type="button" data-tab="yijing">周易</button>
+    <button type="button" data-tab="dream">解梦</button>
+    <button type="button" data-tab="name">姓名</button>
+    <button type="button" data-tab="lunar">农历</button>
+  </nav>
+  <main id="fxMain">
+    <section class="fx-pane on" id="tab-bazi">
+      <div data-form="bazi"></div>
+      <div id="baziOut" class="fx-out"></div>
+    </section>
+    <section class="fx-pane" id="tab-ziwei">
+      <div data-form="zw"></div>
+      <div id="zwOut" class="fx-out"></div>
+    </section>
+    <section class="fx-pane" id="tab-sign">
+      <div class="fx-card">
+        <div class="sign-pick">
+          <select id="signMe"></select>
+          <span style="color:var(--pink);font-size:18px">♡</span>
+          <select id="signYou"></select>
+        </div>
+        <button type="button" class="fx-btn" id="signGo" style="margin-top:10px">看看我们配不配</button>
+      </div>
+      <div id="signOut" class="fx-out"></div>
+      <div class="fx-sec">十二星座配对速查</div>
+      <div class="fx-card"><div class="scroll"><div class="matrix" id="signMatrix"></div></div></div>
+    </section>
+    <section class="fx-pane" id="tab-tarot">
+      <div class="tarot-actions" id="tarotActions">
+        <button type="button" data-sp="day" class="on">今日一牌</button>
+        <button type="button" data-sp="week">近 7 天 · 3 张</button>
+        <button type="button" data-sp="month">本月运势 · 5 张</button>
+      </div>
+      <div id="tarotOut" class="fx-out"></div>
+    </section>
+    <section class="fx-pane" id="tab-yijing">
+      <div class="fx-card">
+        <div class="fx-meta" id="yjHint">三枚铜钱，从下往上摇六次，成「本卦」；摇出老阴 / 老阳就是动爻，动则变出「之卦」。想快一点可以点「今日一卦」。</div>
+        <div id="yjLines" class="yj-lines"></div>
+        <div class="fx-row2" style="margin: 12px 0 0">
+          <button type="button" class="fx-btn" id="yjCast" style="flex:1.6;margin:0">摇第一爻</button>
+          <button type="button" class="fx-btn ghost" id="yjOne" style="flex:1;margin:0">今日一卦</button>
+        </div>
+      </div>
+      <div id="yjOut" class="fx-out"></div>
+    </section>
+    <section class="fx-pane" id="tab-dream">
+      <div class="fx-card">
+        <div class="dream-search">
+          <input type="text" id="dreamQ" placeholder="梦见什么了？蛇、掉牙、水、前任…" maxlength="20">
+          <button type="button" id="dreamGo">解梦</button>
+        </div>
+        <div class="chips" id="dreamChips"></div>
+        <div class="chips" id="dreamCats"></div>
+      </div>
+      <div id="dreamOut" class="fx-out"></div>
+    </section>
+    <section class="fx-pane" id="tab-name">
+      <div class="fx-card">
+        <div class="fx-field"><input type="text" id="nmSurname" placeholder="姓（如 张、欧阳）" maxlength="2"></div>
+        <div class="fx-field"><input type="text" id="nmGiven" placeholder="名（如 子涵）" maxlength="2"></div>
+        <button type="button" class="fx-btn" id="nmGo">测一测</button>
+      </div>
+      <div id="nmOut" class="fx-out"></div>
+    </section>
+    <section class="fx-pane" id="tab-lunar">
+      <div id="lunarToday"></div>
+      <div class="fx-sec">公历 → 农历</div>
+      <div class="fx-card">
+        <div class="fx-field"><input type="date" id="lcDate"></div>
+        <button type="button" class="fx-btn" id="lcGo">转换</button>
+        <div id="lcOut" class="fx-out" style="margin-top:10px"></div>
+      </div>
+      <div class="fx-sec">农历 → 公历</div>
+      <div class="fx-card">
+        <div class="fx-lunar-row">
+          <select id="lcLy"></select><select id="lcLm"></select><select id="lcLd"></select>
+          <label class="fx-leap"><input type="checkbox" id="lcLeap"> 闰月</label>
+        </div>
+        <button type="button" class="fx-btn ghost" id="lcBack" style="margin-top:10px">转回公历</button>
+        <div id="lcOut2" class="fx-out" style="margin-top:10px"></div>
+      </div>
+    </section>
+  </main>
+</div>
+<div id="fxToast"></div>
+<script src="vendor/lunar.js"></script>
+<script src="fortune/text.js"></script>
+<script src="fortune/fortune.js"></script>
+
+<script src="/vendor/ic.js"></script>
+</body>
+</html>

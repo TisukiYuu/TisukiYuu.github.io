@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>接住小鱼干 · 猫猫爪速挑战</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;min-height:100%}
+  body{
+    font-family:"PingFang SC","Noto Sans SC",system-ui,-apple-system,sans-serif;
+    color:#fff6fb;background:#140a26;min-height:100vh;min-height:100dvh;
+    background-image:
+      radial-gradient(760px 460px at -10% -10%,rgba(255,120,200,.42),transparent 62%),
+      radial-gradient(700px 460px at 110% 4%,rgba(120,110,255,.42),transparent 62%),
+      radial-gradient(720px 520px at 50% 116%,rgba(255,190,120,.26),transparent 62%),
+      linear-gradient(165deg,#2a1148 0%,#190b36 46%,#0d0620 100%);
+    padding:calc(16px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
+    -webkit-font-smoothing:antialiased;overflow-x:hidden;
+  }
+  .app{max-width:460px;margin:0 auto}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .back{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:#f3e9ff;font-size:13px;font-weight:800;
+    padding:9px 14px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18)}
+  .back:active{transform:scale(.96)}
+  .badge{font-size:11px;font-weight:800;letter-spacing:.12em;color:#ffd9ee;padding:7px 11px;border-radius:999px;
+    background:linear-gradient(135deg,rgba(255,92,166,.35),rgba(150,110,255,.35));border:1px solid rgba(255,255,255,.2)}
+  h1{font-size:26px;line-height:1.2;margin:2px 0 4px;font-weight:900;
+    background:linear-gradient(100deg,#fff 0,#ffd1ec 30%,#ffb86b 58%,#b8a1ff 84%,#8be9ff 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{margin:0 0 12px;font-size:12.5px;color:#cfbfe8;line-height:1.6}
+
+  .hud{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:10px}
+  .hud div{padding:8px 4px;border-radius:14px;background:rgba(255,255,255,.075);border:1px solid rgba(255,255,255,.14);text-align:center}
+  .hud b{display:block;font-size:16px;font-weight:900}
+  .hud span{display:block;font-size:10px;color:#c7b7e4;margin-top:1px;font-weight:700;letter-spacing:.05em}
+  #hCombo b{color:#ffd166}
+
+  .stage{position:relative;border-radius:24px;overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02));
+    border:1px solid rgba(255,255,255,.15);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 18px 40px rgba(6,2,18,.45);touch-action:none}
+  canvas{display:block;width:100%;height:auto}
+  .ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(9,4,20,.82);backdrop-filter:blur(4px);z-index:5}
+  .ov[hidden]{display:none}
+  .ov-card{width:100%;max-width:300px;text-align:center;border-radius:24px;padding:20px 16px 16px;
+    background:linear-gradient(170deg,#2a1550,#170a30);border:1px solid rgba(255,255,255,.16);box-shadow:0 20px 50px rgba(0,0,0,.5)}
+  .ov-card .big{font-size:40px;line-height:1}
+  .ov-card h2{margin:8px 0 4px;font-size:20px;font-weight:900;color:#fff}
+  .ov-card p{margin:0 0 12px;font-size:12.5px;color:#cfbfe8;line-height:1.7}
+  .ov-btns{display:flex;gap:10px}
+  .ov-btns button{flex:1;padding:12px 10px;border-radius:999px;border:0;font-family:inherit;font-size:13.5px;font-weight:900;cursor:pointer}
+  .b1{background:linear-gradient(135deg,#ffd166,#ff9f68);color:#2a0b45}
+  .b2{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.2)!important}
+
+  .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+  .hint{font-size:11.5px;color:#c7b7e4;line-height:1.55;flex:1}
+  .again{padding:11px 18px;border-radius:999px;border:0;font-family:inherit;font-size:13px;font-weight:900;color:#2a0b45;
+    background:linear-gradient(135deg,#ffd166,#ff9f68);box-shadow:0 10px 24px rgba(255,180,90,.28);cursor:pointer;white-space:nowrap}
+  .again:active{transform:scale(.96)}
+  .foot{margin-top:14px;text-align:center;font-size:11px;color:#9b88bd}
+  .foot a{color:#ffc6e6;text-decoration:none;font-weight:800}
+  .pop{position:fixed;left:50%;top:34%;transform:translate(-50%,0);font-size:20px;font-weight:900;color:#ffd166;
+    text-shadow:0 4px 18px rgba(255,150,60,.6);opacity:0;pointer-events:none;transition:opacity .2s ease,transform .25s ease;z-index:30}
+  .pop.show{opacity:1;transform:translate(-50%,-14px)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <a class="back" href="/games.html">← 游戏厅</a>
+    <span class="badge">🐟 30 秒挑战</span>
+  </div>
+  <h1>接住小鱼干</h1>
+  <p class="sub">拖动下方的小猫，接住掉下来的小鱼干、毛线和骨头。躲开浴缸和雨云，它们扣命。</p>
+
+  <div class="hud">
+    <div><b id="hScore">0</b><span>得分</span></div>
+    <div id="hCombo"><b>×1</b><span>连击</span></div>
+    <div><b id="hTime">30</b><span>剩余秒</span></div>
+    <div><b id="hBest">—</b><span>最高分</span></div>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="cv" width="360" height="520"></canvas>
+    <div class="ov" id="ov">
+      <div class="ov-card">
+        <div class="big" id="ovEmo">🐱</div>
+        <h2 id="ovTitle">准备接鱼！</h2>
+        <p id="ovDesc">按住屏幕左右拖动小猫，或者点住画面任意位置，小猫会跑过去。</p>
+        <div class="ov-btns">
+          <button class="b1" id="ovStart" type="button">开始</button>
+          <button class="b2" id="ovBack" type="button">回游戏厅</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bar">
+    <span class="hint">🐟 +3 · 🧶 +2 · 🐾 +1 · 🦴 +5（狗狗的礼物） · 🛁 / 🌧️ 扣一颗心。连击每 4 个 +1 分加成。</span>
+    <button class="again" id="againBtn" type="button">重来</button>
+  </div>
+  <div class="foot">玩累了？<a href="/">去做人格测试</a></div>
+</div>
+<div class="pop" id="pop"></div>
+
+<script>
+(function () {
+  var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  var W = 360, H = 520;
+  var ov = document.getElementById('ov');
+  var BEST_KEY = 'persona_cat_catch_best';
+
+  var items = [['🐟', 3, 0], ['🐟', 3, 0], ['🐟', 3, 0], ['🧶', 2, 0], ['🐾', 1, 0], ['🦴', 5, 0], ['🛁', -1, 1], ['🌧️', -1, 1]];
+  var state = { run: false, t: 0, dur: 30000, score: 0, combo: 0, lives: 3, px: 180, tx: 180, drops: [], spawnT: 0, last: 0, hitFlash: 0, shake: 0 };
+  var ptr = { on: false, x: 180 };
+
+  function loadBest() {
+    var b = 0;
+    try { b = parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0; } catch (e) {}
+    document.getElementById('hBest').textContent = b ? String(b) : '—';
+    return b;
+  }
+  function pop(t) {
+    var el = document.getElementById('pop');
+    el.textContent = t; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+    setTimeout(function () { el.classList.remove('show'); }, 700);
+  }
+
+  function reset() {
+    state.run = false; state.t = 0; state.score = 0; state.combo = 0; state.lives = 3;
+    state.px = state.tx = W / 2; state.drops = []; state.spawnT = 0; state.hitFlash = 0; state.shake = 0;
+    document.getElementById('hScore').textContent = '0';
+    document.getElementById('hTime').textContent = '30';
+    document.getElementById('hCombo').firstElementChild.textContent = '×1';
+    loadBest();
+    draw();
+  }
+
+  function start() {
+    reset();
+    state.run = true; state.last = performance.now();
+    ov.hidden = true;
+    requestAnimationFrame(frame);
+  }
+
+  function spawn() {
+    var pool = items.slice(0, 6);
+    if (Math.random() < 0.24) pool = items.slice(6);
+    var it = pool[Math.floor(Math.random() * pool.length)];
+    var x = 26 + Math.random() * (W - 52);
+    state.drops.push({ e: it[0], v: it[1], bad: it[2], x: x, y: -24, vy: 108 + Math.random() * 58 + state.t * 0.0042, r: 15, rot: (Math.random() - .5) * 2, vr: (Math.random() - .5) * 2.4 });
+  }
+
+  function update(dt) {
+    state.t += dt;
+    if (state.t >= state.dur) { end(); return; }
+    state.spawnT -= dt;
+    if (state.spawnT <= 0) { spawn(); state.spawnT = Math.max(260, 520 - state.t / 90); }
+    state.px += (state.tx - state.px) * Math.min(1, dt / 90);
+
+    var bowlX = state.px, bowlY = H - 44, halfW = 44;
+    for (var i = state.drops.length - 1; i >= 0; i--) {
+      var d = state.drops[i];
+      d.y += d.vy * dt / 1000; d.rot += d.vr * dt / 1000;
+      var caught = d.y > bowlY - 14 && d.y < bowlY + 20 && Math.abs(d.x - bowlX) < halfW + 6;
+      if (caught) {
+        state.drops.splice(i, 1);
+        if (d.bad) {
+          state.lives--; state.combo = 0; state.hitFlash = 1; state.shake = 1;
+          pop('😿 扣一颗心');
+          if (state.lives <= 0) { end(); return; }
+        } else {
+          state.combo++;
+          var bonus = Math.floor(state.combo / 4);
+          state.score += d.v + bonus;
+          pop('+' + (d.v + bonus) + (bonus ? '  连击×' + state.combo : ''));
+        }
+        document.getElementById('hScore').textContent = String(state.score);
+        document.getElementById('hCombo').firstElementChild.textContent = '×' + (1 + Math.floor(state.combo / 4));
+        continue;
+      }
+      if (d.y > H + 30) state.drops.splice(i, 1);
+    }
+    if (state.hitFlash > 0) state.hitFlash = Math.max(0, state.hitFlash - dt / 400);
+    if (state.shake > 0) state.shake = Math.max(0, state.shake - dt / 260);
+    document.getElementById('hTime').textContent = String(Math.max(0, Math.ceil((state.dur - state.t) / 1000)));
+  }
+
+  function drawEmoji(e, x, y, size, rot) {
+    ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot);
+    ctx.font = size + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(e, 0, 0);
+    ctx.restore();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    // 背景：夜空渐变 + 地面
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, 'rgba(64,32,110,.55)'); g.addColorStop(.6, 'rgba(24,12,48,.35)'); g.addColorStop(1, 'rgba(16,8,34,.7)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.save();
+    if (state.shake > 0) ctx.translate((Math.random() - .5) * 10 * state.shake, (Math.random() - .5) * 8 * state.shake);
+    // 掉落的物件
+    for (var i = 0; i < state.drops.length; i++) {
+      var d = state.drops[i];
+      ctx.save();
+      if (d.bad) { ctx.shadowColor = 'rgba(255,80,120,.8)'; ctx.shadowBlur = 14; }
+      drawEmoji(d.e, d.x, d.y, 30, d.rot);
+      ctx.restore();
+    }
+    // 小猫碗
+    var bx = state.px, by = H - 40;
+    ctx.save();
+    ctx.shadowColor = 'rgba(255,150,210,.55)'; ctx.shadowBlur = 18;
+    var bg = ctx.createLinearGradient(bx - 48, by - 30, bx + 48, by + 24);
+    bg.addColorStop(0, '#ffd166'); bg.addColorStop(1, '#ff8fb4');
+    ctx.fillStyle = bg;
+    roundRect(bx - 46, by - 10, 92, 34, 16); ctx.fill();
+    ctx.restore();
+    // 猫脸
+    drawEmoji('🐱', bx, by - 22, 36, 0);
+    // 生命
+    for (var k = 0; k < 3; k++) drawEmoji(k < state.lives ? '❤️' : '🤍', 22 + k * 22, 22, 17, 0);
+    ctx.restore();
+    if (state.hitFlash > 0) { ctx.fillStyle = 'rgba(255,70,110,' + (state.hitFlash * .28) + ')'; ctx.fillRect(0, 0, W, H); }
+    // 剩余时间条
+    ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(0, H - 4, W, 4);
+    var left = Math.max(0, 1 - state.t / state.dur);
+    var tg = ctx.createLinearGradient(0, 0, W, 0); tg.addColorStop(0, '#ffd166'); tg.addColorStop(1, '#ff7ac2');
+    ctx.fillStyle = tg; ctx.fillRect(0, H - 4, W * left, 4);
+  }
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+
+  function frame(now) {
+    if (!state.run) return;
+    var dt = Math.min(50, now - state.last || 16); state.last = now;
+    update(dt); draw();
+    if (state.run) requestAnimationFrame(frame);
+  }
+
+  function end() {
+    state.run = false;
+    var best = loadBest();
+    var isNew = state.score > best;
+    if (isNew) { try { localStorage.setItem(BEST_KEY, String(state.score)); } catch (e) {} loadBest(); }
+    var rank = state.score >= 90 ? '猫爪闪电' : (state.score >= 60 ? '小鱼干猎人' : (state.score >= 35 ? '敏捷小猫' : '慢半拍猫'));
+    var emo = state.score >= 90 ? '😻' : (state.score >= 60 ? '😸' : (state.score >= 35 ? '😺' : '🙀'));
+    var desc = state.lives <= 0 ? '被浴缸和雨云绊住了，下次记得先躲。' : (state.score >= 60 ? '爪速惊人，小鱼干都进了你的碗。' : '多接几次就熟练了，猫都是这样练出来的。');
+    if (isNew) desc += ' 刷新了你的最高分！';
+    document.getElementById('ovEmo').textContent = emo;
+    document.getElementById('ovTitle').textContent = rank + ' · ' + state.score + ' 分';
+    document.getElementById('ovDesc').textContent = desc;
+    var b = document.getElementById('ovStart'); b.textContent = '再来一局';
+    ov.hidden = false;
+    draw();
+  }
+
+  function toLocalX(clientX) {
+    var r = cv.getBoundingClientRect();
+    return (clientX - r.left) / r.width * W;
+  }
+  var stage = document.getElementById('stage');
+  function down(e) {
+    if (!state.run) return;
+    var p = e.touches ? e.touches[0] : e; ptr.on = true; state.tx = Math.max(48, Math.min(W - 48, toLocalX(p.clientX)));
+    if (e.cancelable) e.preventDefault();
+  }
+  function move(e) {
+    if (!state.run || !ptr.on) return;
+    var p = e.touches ? e.touches[0] : e; state.tx = Math.max(48, Math.min(W - 48, toLocalX(p.clientX)));
+    if (e.cancelable) e.preventDefault();
+  }
+  function up() { ptr.on = false; }
+  stage.addEventListener('touchstart', down, { passive: false });
+  stage.addEventListener('touchmove', move, { passive: false });
+  stage.addEventListener('touchend', up);
+  stage.addEventListener('mousedown', down);
+  window.addEventListener('mousemove', move);
+  window.addEventListener('mouseup', up);
+  window.addEventListener('keydown', function (e) {
+    if (!state.run) return;
+    if (e.key === 'ArrowLeft' || e.key === 'a') state.tx = Math.max(48, state.tx - 36);
+    if (e.key === 'ArrowRight' || e.key === 'd') state.tx = Math.min(W - 48, state.tx + 36);
+  });
+
+  document.getElementById('ovStart').addEventListener('click', start);
+  document.getElementById('ovBack').addEventListener('click', function () { location.href = '/games.html'; });
+  document.getElementById('againBtn').addEventListener('click', start);
+
+  reset();
+})();
+</script>
+</body>
+</html>
